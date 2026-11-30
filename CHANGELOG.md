@@ -1,5 +1,9 @@
 # Historique des changements
 
+## 2026-11-30
+
+- **Livraison sans jour de récolte signalée dans la Récolte et la Préparation** (demande de François du 30/11 : des récoltes saisies pour Élie n'apparaissaient pas le lundi). Cause, lue dans les écrans en lecture seule avec son accord : « lundi » avait été mis comme **jour de livraison** d'Élie (Réglages → Débouchés), mais Élie n'était coché dans aucun **jour de récolte** (Réglages → Jours de récolte : « Livraisons sans jour de récolte : Élie lundi »), donc ses quantités n'entraient dans aucune liste, sans rien pour le dire. `index.html` : quand une livraison a des quantités (ou « tout ») cette semaine mais aucun jour de récolte, un encadré jaune le dit en haut de la Récolte et de la Préparation (« Élie lundi n'a pas de jour de récolte… »), avec un bouton par jour de récolte de la semaine pour l'y mettre (même écriture que la case de la page « À récolter », pour cette semaine seulement). Rien n'est coché tout seul ; réglages inchangés. `sw.js` : `CACHE` recolte-v80. Nouveau test `tests/sans-jour.cjs` (12 vérifications, classique et pixel art). Données de la ferme non modifiées.
+
 ## 2026-11-27
 
 - **Règle de la base : historique des tâches de Farm tasks** (étape 55 du dépôt `aurore-task`, choix de François du 27/11 : un dossier à part). `docs/regles-base/fermees.json` : nouveau nœud `taches-historique` (lecture `ferme`, `equipe`, `sauvegarde` ; écriture `ferme`, `equipe`). Règle d'avant : `docs/regles-base/fermees-sans-historique.json`. `tests/regles.cjs` : 4 vérifications de plus (écriture avec la tâche cochée en un seul envoi depuis la racine, correction, lecture par période, refus pour les autres profils ; la sauvegarde lit le nœud). **Publiée le 27/11 vers 19 h 53** (« vas-y » de François, export de la base juste avant ; texte publié vérifié identique après rechargement).
