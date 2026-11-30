@@ -19,10 +19,11 @@ Hébergée sur Cloudflare Pages, relié à ce dépôt : chaque envoi sur `main` 
 6. [Préparation de commandes](#préparation-de-commandes)
 7. [Répartition de la semaine (onglet Semaine)](#répartition-de-la-semaine-onglet-semaine)
 8. [Aurore Task : les tâches de la ferme](#aurore-task--les-tâches-de-la-ferme)
-9. [Licence](#licence)
-10. [Fichiers du dépôt](#fichiers-du-dépôt)
-11. [Tests](#tests)
-12. [Limites connues](#limites-connues)
+9. [En-têtes de sécurité](#en-têtes-de-sécurité)
+10. [Licence](#licence)
+11. [Fichiers du dépôt](#fichiers-du-dépôt)
+12. [Tests](#tests)
+13. [Limites connues](#limites-connues)
 
 ## Utilisation au champ
 
@@ -179,6 +180,15 @@ Onglet **Semaine** (étape 13A, « vas-y » de François du 06/11/2026). Remplac
 
 Aurore Task, l'outil de tâches qui remplace Google Tasks, a démarré ici le 18/11/2026 et vit depuis le 19/11/2026 dans **son propre dépôt** (`aurore-task`) et à **sa propre adresse** (règle de François : un outil, un dépôt, une adresse). Même base Firebase et mêmes comptes que le Cumul. Ici, `taches.html` (adresse `/taches`) n'est plus qu'une page « Aurore Task a déménagé » : elle envoie les modifications restées sur l'appareil sans réseau, puis ouvre la nouvelle adresse. Les règles de la base des tâches (`taches`, `rappel`) restent dans `docs/regles-base/fermees.json`.
 
+## En-têtes de sécurité
+
+Le fichier `_headers` (étape 56, 30/11/2026) dit à Cloudflare Pages quels en-têtes de sécurité envoyer avec chaque fichier du site. Le plus important, `Content-Security-Policy`, dit au navigateur de ne charger scripts, styles, polices et images que depuis ce site, et de ne parler qu'à la base Firebase et à la connexion Google : un script glissé dans la page ne pourrait ni charger du code d'ailleurs, ni envoyer le jeton de connexion à un autre site par un appel réseau. Les autres empêchent d'afficher le site dans le cadre d'un autre site, imposent HTTPS et refusent caméra, micro et position.
+
+- Un nouvel appel vers un autre site (une autre base, Ouvre ta ferme…) doit être ajouté à `connect-src` dans `_headers`, sinon le navigateur le refuse.
+- Une autre ferme garde sa base Firebase sans rien changer si son adresse finit par `firebasedatabase.app` ou `firebaseio.com`.
+- Vérifier : `node -r ./tests/entetes-env.cjs tests/<test>.cjs` (aussi avec `APPARENCE=pixel`) fait tourner un test avec ces en-têtes et échoue au moindre refus du navigateur. En ligne : `curl -sI https://liste-recolte.pages.dev/`.
+- Les réponses de `functions/` (porte de l'agent) ne reçoivent pas ces en-têtes.
+
 ## Licence
 
 Le code de ce dépôt est publié sous la licence **PolyForm Noncommercial 1.0.0** (fichier [`LICENSE`](LICENSE)), choisie par François le 08/11/2026. En clair : on peut l'utiliser, le copier et le modifier **à titre non commercial** (usage personnel, étude, association, recherche…) ; tout **usage commercial est interdit** sans accord écrit du Champ de l'Aurore. Ce n'est donc pas une licence « open source » au sens strict. Les copies faites avant cette date n'étaient couvertes par aucune licence. Ce résumé n'est pas un conseil juridique : seul le texte de `LICENSE` fait foi.
@@ -202,6 +212,7 @@ Le code de ce dépôt est publié sous la licence **PolyForm Noncommercial 1.0.0
 | `magasin.html` | Page du magasin (étape 13C) : saisie du stock avec le compte du magasin. Autonome, même charte. Reste en apparence classique. |
 | `apparence/` | Images de l'apparence pixel art (étape 48) : fonds, cadre des cartes, logo, coche, vignettes des Réglages ; provenance dans `apparence/LISEZMOI.md`. |
 | `polices/` | Polices hébergées par le site (licence SIL OFL 1.1, `polices/LISEZMOI.md`) : les trois de la charte douce, et Press Start 2P, VT323 et « Signes pixel » pour le pixel art. |
+| `_headers` | En-têtes de sécurité envoyés par Cloudflare Pages (voir « En-têtes de sécurité »). |
 | `sw.js` | Hors ligne : la page et la liste passent par le réseau, sinon la dernière copie. Changer `CACHE` à chaque modification de l'appli. Ne met jamais la base Firebase en cache. |
 | `manifest.webmanifest`, `icons/`, `favicon.ico` | Installation sur l'écran d'accueil, icône de l'onglet et des favoris. Un nouveau logo prend de nouveaux noms de fichiers (sinon Chrome garde l'ancien) ; `tests/icones.cjs` le vérifie. |
 | `tests/` | Tests de bout en bout avec deux téléphones et un faux Firebase : liste de récolte (`deux-telephones.cjs`), onglet Semaine (`semaine.cjs`), débouchés et livraisons (`debouches.cjs`), connexion par compte (`connexion.cjs`), listes calculées depuis la semaine (`listes-calculees.cjs`), couleur des débouchés (`couleurs.cjs`), filtre par jour de récolte et impression (`filtre.cjs`), flèches du clavier dans la grille (`fleches.cjs`), tri de l'onglet Récolte sur ordinateur (`tri-ordinateur.cjs`), aromatiques (`aromatiques.cjs`), miniatures des légumes (`miniatures.cjs`), animation de la coche (`animation-coche.cjs`), ordre de récolte habituel (`ordre-habituel.cjs`), historique des semaines (`historique.cjs`), caisses d'endives hors du total (`endives-sur-place.cjs`), céleri-branche en bouquet (`celeri-bouquet.cjs`), céleri-branche au kilo en grande basse (`celeri-branche-gb.cjs`), rappels élastiques et emballages sous les caisses (`rappels-caisses.cjs`), unités au poids moyen (`unites.cjs`), cloche des notifications (`notifications.cjs`), commandes à valider (`commandes.cjs`) ; règles de la base sur l'émulateur officiel de Firebase (`regles.cjs`) ; la porte de l'agent sur ce même émulateur (`porte.cjs`). |
