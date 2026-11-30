@@ -5665,8 +5665,35 @@ function renderRecNav(autre){
   vb.hidden = !vide;
   vb.innerHTML = vide ? videHtml(vide) : '';
   var sansFiche = !vide && list && list.sansFiche && list.sansFiche.length ? '<p class="note">Quantités sans fiche de produit, pas dans la liste : ' + esc(list.sansFiche.join(', ')) + '. Ajouter le produit dans la semaine.</p>' : '';
-  eb.innerHTML = (ecarts && !vide ? ecartsHtml(ecarts) : '') + sansFiche;
+  var sansJour = !vide || vide.cas === 'jour' ? sansJourHtml() : '';
+  eb.innerHTML = sansJour + (ecarts && !vide ? ecartsHtml(ecarts) : '') + sansFiche;
   eb.hidden = !eb.innerHTML;
+}
+// Livraisons sans jour de récolte qui ont des quantités (demande de François du 30/11/2026 : Élie passé au lundi
+// comme jour de livraison, mais coché dans aucun jour de récolte, ses récoltes n'étaient dans aucune liste, sans
+// rien pour le dire). Un encadré jaune le signale dans la Récolte et la Préparation, avec un bouton par jour de récolte
+// de la semaine pour l'y mettre (comme la case de la page « À récolter », pour cette semaine seulement). Rien n'est
+// coché tout seul.
+function livraisonsSansJour(){
+  if(!sem.id || !joursSem.length) return [];
+  var ou = {}, avec = {}, q = semLire('q') || {}, t = semLire('tout') || {};
+  joursSem.forEach(function(j){ j.livraisons.forEach(function(c){ ou[c] = 1; }); });
+  Object.keys(q).forEach(function(pid){ Object.keys(q[pid] || {}).forEach(function(c){
+    var x = q[pid][c]; if(x && (typeof x.n !== 'number' || x.n > EPS)) avec[c] = 1;
+  }); });
+  Object.keys(t).forEach(function(pid){ if(t[pid] && t[pid].c) avec[t[pid].c] = 1; });
+  return creneaux().filter(function(c){ return avec[c.id] && !ou[c.id]; });
+}
+function sansJourHtml(){
+  var l = livraisonsSansJour(); if(!l.length) return '';
+  return l.map(function(c){
+    var nom = nomLivraison(c);
+    return '<section class="card boite jaune sans-jour" data-c="' + esc(c.id) + '"><p class="grand">' + esc(nom) + ' n\'a pas de jour de récolte.</p>' +
+      '<p>Elle a des quantités cette semaine, mais elles ne sont dans aucune liste de récolte. La mettre dans un jour de récolte (pour cette semaine) :</p>' +
+      '<div class="rc-choix">' + joursSem.map(function(j){
+        return '<button type="button" class="sem-act" data-a="sj-mettre" data-c="' + esc(c.id) + '" data-date="' + j.date + '">' + esc(majuscule(titreJour(j.date))) + '</button>';
+      }).join('') + '</div></section>';
+  }).join('');
 }
 function videHtml(v){
   if(v.cas === 'charge') return '<p class="card empty">Chargement de la semaine…</p>';
@@ -5700,6 +5727,7 @@ function brancherJours(){
   $('#videBox').onclick = $('#ecartsBox').onclick = function(e){
     var b = e.target.closest('[data-a]'); if(!b) return;
     if(b.dataset.a === 'aller-semaine'){ ui.view = 'semaine'; ui.semPage = b.dataset.page || 'repartir'; saveUi(); render(); scrollTo(0, 0); }
+    else if(b.dataset.a === 'sj-mettre') cocherLivraison(b.dataset.date, b.dataset.c, true);
     else if(b.dataset.a === 'maj-liste' && ecarts){ var c = ecarts.calc; avecNom(function(){ write('fige', instantane(c)); }); }
   };
 }
