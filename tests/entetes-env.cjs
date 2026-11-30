@@ -3,20 +3,20 @@
 // que ce soit (script, style, image, police, appel à la base...). Aucun test n'est modifié : on le charge avant lui.
 //   node -r ./tests/entetes-env.cjs tests/connexion.cjs
 //   APPARENCE=pixel node -r ./tests/entetes-env.cjs tests/connexion.cjs
-// Les en-têtes sont lus dans _headers (bloc « /* ») et posés sur chaque page (document) servie par le serveur de test.
-// Seule différence avec le site : connect-src accepte aussi http://localhost:* (et 127.0.0.1), où tournent le faux Firebase et la
-// fausse connexion des tests (en ligne, la base est en https://…firebasedatabase.app).
-// Les autres fichiers (scripts, images, flux de la base) ne sont pas touchés : la CSP d'une page vaut pour tout ce
-// qu'elle charge. Pages servies par le service worker d'un test : pas d'en-têtes ajoutés (comptées à part).
+// Les en-têtes sont lus dans _headers (bloc « /* ») et ajoutés par le serveur de test lui-même à chaque réponse HTML
+// (comme Cloudflare, sans intercepter le navigateur). Seule différence avec le site : connect-src accepte aussi
+// http://localhost:* (et 127.0.0.1), où tournent le faux Firebase et la fausse connexion des tests (en ligne, la base est
+// en https://…firebasedatabase.app). La CSP d'une page vaut pour tout ce qu'elle charge : les autres fichiers ne sont pas
+// touchés.
 const fs = require('fs');
+const http = require('http');
 const path = require('path');
 const { chromium } = require('playwright');
 
 function lireEntetes(fichier) {
-  const lignes = fs.readFileSync(fichier, 'utf8').split('\n');
   const e = {};
   let dansBloc = false;
-  for (const l of lignes) {
+  for (const l of fs.readFileSync(fichier, 'utf8').split('\n')) {
     if (/^\S/.test(l) && !l.startsWith('#')) { dansBloc = l.trim() === '/*'; continue; }
     const m = dansBloc && /^\s+([A-Za-z-]+):\s*(.+)$/.exec(l);
     if (m) e[m[1]] = m[2].trim();
@@ -31,27 +31,24 @@ if (POUR_TEST['Content-Security-Policy']) POUR_TEST['Content-Security-Policy'] =
 const refus = [];
 let pages = 0, navigateurs = 0;
 
-if (!chromium.__entetes) {
-  chromium.__entetes = true;
+if (!http.__entetes) {
+  http.__entetes = true;
+  // Côté serveur de test : chaque réponse HTML reçoit les en-têtes (writeHead est aussi appelé quand le test ne l'appelle pas).
+  const ecrire = http.ServerResponse.prototype.writeHead;
+  http.ServerResponse.prototype.writeHead = function (code, ...a) {
+    const h = a.find((x) => x && typeof x === 'object' && !Array.isArray(x)) || {};
+    const type = String(h['Content-Type'] || h['content-type'] || this.getHeader('content-type') || '');
+    if (/text\/html/i.test(type)) { pages++; for (const k of Object.keys(POUR_TEST)) if (!(k in h)) this.setHeader(k, POUR_TEST[k]); }
+    return ecrire.call(this, code, ...a);
+  };
+  // Côté navigateur : chaque refus est écrit dans la console, puis compté.
   const lancer = chromium.launch.bind(chromium);
-  // Une page servie par route.fulfill est vue par Chromium comme venant d'Internet : il refuserait alors ses appels au faux
-  // Firebase de localhost (protection du réseau local, sans rapport avec les en-têtes). On coupe cette protection-là seulement.
-  const RESEAU_LOCAL = '--disable-features=LocalNetworkAccessChecks,BlockInsecurePrivateNetworkRequests,PrivateNetworkAccessSendPreflights,PrivateNetworkAccessRespectPreflightResults';
-  chromium.launch = async (o = {}, ...a) => {
-    const nav = await lancer({ ...o, args: [...(o.args || []), RESEAU_LOCAL] }, ...a);
+  chromium.launch = async (...a) => {
+    const nav = await lancer(...a);
     navigateurs++;
     const nouveau = nav.newContext.bind(nav);
     nav.newContext = async (...o) => {
       const ctx = await nouveau(...o);
-      // Une « page » : adresse de localhost sans extension de fichier, ou en .html.
-      const estPage = (u) => (u.hostname === 'localhost' || u.hostname === '127.0.0.1') && /(^|\/)([^./:]*|[^/]*\.html)$/.test(u.pathname);
-      await ctx.route(estPage, async (route) => {
-        if (route.request().resourceType() !== 'document') return route.fallback();
-        let rep;
-        try { rep = await route.fetch(); } catch (e) { return route.fallback(); }
-        pages++;
-        await route.fulfill({ response: rep, headers: { ...rep.headers(), ...POUR_TEST } });
-      });
       await ctx.addInitScript(() => {
         document.addEventListener('securitypolicyviolation', (e) => console.error('CSP-REFUS ' + e.effectiveDirective + ' ' + e.blockedURI));
       });
@@ -64,10 +61,10 @@ if (!chromium.__entetes) {
     nav.newPage = async (...o) => (await nav.newContext(...o)).newPage();
     return nav;
   };
-  console.log('En-têtes de _headers posés sur chaque page (ENTETES)');
+  console.log('En-têtes de _headers posés sur chaque page HTML du serveur de test (entetes-env)');
   process.on('exit', (code) => {
     const uniques = [...new Set(refus)];
-    console.log(`En-têtes : ${pages} page(s) servie(s) avec les en-têtes ; ${uniques.length} refus du navigateur`);
+    console.log(`En-têtes : ${pages} page(s) HTML servie(s) avec les en-têtes ; ${uniques.length} refus du navigateur`);
     uniques.slice(0, 30).forEach((r) => console.log('  REFUS ' + r));
     if (uniques.length || (navigateurs && !pages)) { console.log('ÉCHEC en-têtes de sécurité' + (uniques.length ? '' : ' (navigateur ouvert, mais aucune page servie avec les en-têtes)')); if (!code) process.exitCode = 1; }
   });
