@@ -1,5 +1,9 @@
 # Historique des changements
 
+## 2026-12-03
+
+- **Listes réelles retirées du dépôt public** (point 7 de l'état des lieux sécurité du 29/11, accord de François du 3/12). Retirés : `listes/2026-11-04.json` (liste de récolte réelle du 4/11) et `listes/actuelle.json` (ne servait plus depuis 13D). `sw.js` : `actuelle.json` n'est plus gardé hors ligne, `CACHE` recolte-v81. Les tests servent une liste d'exemple, `tests/donnees/listes/2026-11-04.json`, à l'ancienne adresse `/listes/…` (nouveau `tests/site.cjs`, utilisé par les serveurs de test) ; textes de source et emplacements remplacés, produits et quantités gardés pour ne changer aucun test. Aucun changement d'écran ; base Firebase non touchée. L'Historique du 4/11 n'affiche plus les quantités de ce jour (coches gardées). L'historique Git n'est pas réécrit (choix de François du 3/12).
+
 ## 2026-11-30
 
 - **Test des en-têtes de sécurité plus fidèle** (suite de l'étape 56) : `tests/entetes-env.cjs` fait poser les en-têtes de `_headers` par le serveur de test lui-même (comme Cloudflare) au lieu d'intercepter le navigateur ; la même version que dans `aurore-task`. L'ancienne méthode pouvait donner de faux écarts (l'en-tête `Cross-Origin-Opener-Policy` combiné à l'interception). Aucun changement du site.

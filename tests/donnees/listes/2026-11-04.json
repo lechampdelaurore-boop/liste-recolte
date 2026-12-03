@@ -1,0 +1,361 @@
+{
+  "id": "2026-11-04",
+  "titre": "Récolte du mercredi 4 novembre",
+  "pour": "Livraisons du jeudi 5 et marché du vendredi 6 novembre 2026",
+  "source": "Liste d'exemple pour les tests (pas une liste de la ferme) : emplacements inventés.",
+  "colisages": {
+    "bois": {
+      "PB": "Petit colis bois",
+      "PH": "Moyen colis bois",
+      "GB": "Grand colis bois",
+      "GH": "Grand colis bois"
+    }
+  },
+  "circuits": [
+    {
+      "id": "ta",
+      "nom": "Très Allier",
+      "court": "TA"
+    },
+    {
+      "id": "mk",
+      "nom": "Marché ven.",
+      "court": "Marché"
+    },
+    {
+      "id": "ps",
+      "nom": "Panier adéquat",
+      "court": "Panier adéquat",
+      "colisage": "bois"
+    },
+    {
+      "id": "el",
+      "nom": "Élie",
+      "court": "Élie"
+    },
+    {
+      "id": "lv",
+      "nom": "Locavore",
+      "court": "Locavore",
+      "colisage": "bois"
+    },
+    {
+      "id": "av",
+      "nom": "Auvabio 03",
+      "court": "Auvabio"
+    },
+    {
+      "id": "fd",
+      "nom": "Ferme Deschamps",
+      "court": "Deschamps",
+      "colisage": "bois"
+    },
+    {
+      "id": "lm",
+      "nom": "Panier La Magic",
+      "court": "Panier La Magic"
+    }
+  ],
+  "items": [
+    {
+      "id": "mesclun",
+      "produit": "Mesclun",
+      "zone": "Tunnel",
+      "ou": "Planche 1",
+      "caisse": "PH",
+      "condit": "1 kg",
+      "circ": {
+        "ta": 1,
+        "mk": 1
+      },
+      "total": "2 colis",
+      "kg": "2 kg"
+    },
+    {
+      "id": "epinard",
+      "produit": "Épinard (feuille)",
+      "zone": "Tunnel",
+      "ou": "Planche 2",
+      "caisse": "GH",
+      "condit": "4 kg",
+      "circ": {
+        "ta": 2,
+        "mk": 1,
+        "lv": "5 × 500 g"
+      },
+      "total": "3 colis + 2,5 kg",
+      "kg": "14,5 kg"
+    },
+    {
+      "id": "celeri-branche",
+      "produit": "Céleri-branche",
+      "zone": "Tunnel",
+      "ou": "Planche 3",
+      "caisse": "GB",
+      "condit": "5 kg",
+      "circ": {
+        "ta": 0.5,
+        "mk": 0.5,
+        "ps": "34 bottes",
+        "lv": "1 × 500 g"
+      },
+      "total": "1 colis + 34 bottes + 0,5 kg",
+      "kg": "5,5 kg + 34 bottes"
+    },
+    {
+      "id": "bette",
+      "produit": "Bette",
+      "zone": "Tunnel",
+      "ou": "Planche 4",
+      "caisse": "GH",
+      "condit": "5 kg",
+      "circ": {
+        "ta": 1,
+        "mk": 1.5,
+        "ps": 3.5,
+        "lv": "1 × 1 kg + 4 × 500 g"
+      },
+      "total": "6 colis + 3 kg",
+      "kg": "33 kg"
+    },
+    {
+      "id": "tomates",
+      "produit": "Tomates (ronde rouge, cerise, ancienne pop.)",
+      "zone": "Tunnel",
+      "ou": "Planche 5",
+      "caisse": null,
+      "condit": "PH 5 kg / PB 3 kg / GB 6 kg",
+      "circ": {
+        "ta": "tout"
+      },
+      "total": "tout ce qu'il y a",
+      "kg": "tout"
+    },
+    {
+      "id": "aromatiques",
+      "produit": "Aromatiques",
+      "zone": "Plein champ",
+      "ou": "Planche 6",
+      "caisse": "PB",
+      "condit": "6 bottes",
+      "circ": {
+        "ta": 0.5,
+        "mk": 0.5
+      },
+      "total": "1 colis (6 bottes)",
+      "kg": "6 bottes"
+    },
+    {
+      "id": "persil",
+      "produit": "Persil frisé",
+      "zone": "Plein champ",
+      "ou": "Planche 7",
+      "caisse": "PB",
+      "condit": "10 bouquets",
+      "circ": {
+        "lv": "1 botte",
+        "fd": 1
+      },
+      "total": "1 colis (10 bouquets) + 1 botte",
+      "kg": "10 bouquets + 1 botte"
+    },
+    {
+      "id": "rhubarbe",
+      "produit": "Rhubarbe",
+      "zone": "Plein champ",
+      "ou": "Planche 8",
+      "caisse": null,
+      "condit": "500 g",
+      "circ": {
+        "lv": "3 × 500 g"
+      },
+      "total": "1,5 kg",
+      "kg": "1,5 kg"
+    },
+    {
+      "id": "chou-frise",
+      "produit": "Chou frisé",
+      "zone": "Plein champ",
+      "ou": "Planche 9",
+      "caisse": "GH",
+      "condit": "6 kg",
+      "circ": {
+        "mk": 0.5
+      },
+      "total": "0,5 colis",
+      "kg": "3 kg"
+    },
+    {
+      "id": "chou-vert",
+      "produit": "Chou vert",
+      "zone": "Plein champ",
+      "ou": "Planche 10",
+      "caisse": "GH",
+      "condit": "10 kg",
+      "circ": {
+        "mk": 0.5
+      },
+      "total": "0,5 colis",
+      "kg": "5 kg"
+    },
+    {
+      "id": "chou-rouge",
+      "produit": "Chou rouge",
+      "zone": "Plein champ",
+      "ou": "Planche 11",
+      "caisse": "GH",
+      "condit": "10 kg",
+      "circ": {
+        "mk": 0.5
+      },
+      "total": "0,5 colis",
+      "kg": "5 kg"
+    },
+    {
+      "id": "poireau",
+      "produit": "Poireau",
+      "zone": "Plein champ",
+      "ou": "Planche 12",
+      "caisse": "GH",
+      "condit": "10 kg",
+      "circ": {
+        "mk": 1,
+        "el": "10 poireaux"
+      },
+      "total": "1 colis + 10 poireaux",
+      "kg": "10 kg + 10 poireaux"
+    },
+    {
+      "id": "radis",
+      "produit": "Radis d'hiver en mélange",
+      "zone": "Plein champ",
+      "ou": "Planche 13",
+      "caisse": "PH",
+      "condit": "5 kg",
+      "circ": {
+        "mk": 1
+      },
+      "total": "1 colis",
+      "kg": "5 kg"
+    },
+    {
+      "id": "radis-noir",
+      "produit": "Radis noir rond",
+      "caisse": "PH",
+      "condit": "5 kg",
+      "circ": {
+        "lm": 1
+      },
+      "total": "1 colis",
+      "kg": "5 kg"
+    },
+    {
+      "id": "celeri-rave",
+      "produit": "Céleri-rave",
+      "zone": "Plein champ",
+      "ou": "Planche 14",
+      "caisse": "PH",
+      "condit": "5 kg",
+      "circ": {
+        "mk": 0.5
+      },
+      "total": "0,5 colis",
+      "kg": "2,5 kg"
+    },
+    {
+      "id": "panais",
+      "produit": "Panais",
+      "zone": "Plein champ",
+      "ou": "Planche 15",
+      "caisse": "PH",
+      "condit": "5 kg",
+      "circ": {
+        "mk": 0.5
+      },
+      "total": "0,5 colis",
+      "kg": "2,5 kg"
+    },
+    {
+      "id": "carotte",
+      "produit": "Carotte lavée",
+      "zone": "Plein champ",
+      "ou": "Planche 16",
+      "caisse": "PH",
+      "condit": "8 kg",
+      "circ": {
+        "mk": 2,
+        "fd": 1
+      },
+      "total": "3 colis",
+      "kg": "24 kg"
+    },
+    {
+      "id": "betterave",
+      "produit": "Betterave rouge",
+      "zone": "Plein champ",
+      "ou": "Planche 17",
+      "caisse": "PH",
+      "condit": "7 kg",
+      "circ": {
+        "mk": 0.5
+      },
+      "total": "0,5 colis",
+      "kg": "3,5 kg"
+    },
+    {
+      "id": "endive",
+      "produit": "Endive",
+      "zone": "Stock",
+      "ou": "Planche 18",
+      "caisse": "PH",
+      "condit": "5 kg",
+      "circ": {
+        "ta": 2,
+        "mk": 1,
+        "av": 7
+      },
+      "total": "10 colis",
+      "kg": "50 kg"
+    },
+    {
+      "id": "butternut",
+      "produit": "Courge butternut",
+      "zone": "Stock",
+      "ou": "Planche 19",
+      "caisse": null,
+      "condit": "pièce",
+      "circ": {
+        "lv": "2 pièces"
+      },
+      "total": "2 pièces",
+      "kg": "2 pièces"
+    },
+    {
+      "id": "potimarron",
+      "produit": "Courge potimarron",
+      "zone": "Stock",
+      "ou": "Planche 20",
+      "caisse": null,
+      "condit": "pièce",
+      "circ": {
+        "lv": "3 pièces"
+      },
+      "total": "3 pièces",
+      "kg": "3 pièces"
+    },
+    {
+      "id": "patate-douce",
+      "produit": "Patate douce",
+      "zone": "Stock",
+      "ou": "Planche 21",
+      "caisse": "PH",
+      "condit": "6 kg",
+      "circ": {
+        "mk": 1,
+        "lm": "5 kg"
+      },
+      "total": "1 colis + 5 kg",
+      "kg": "11 kg"
+    }
+  ]
+}

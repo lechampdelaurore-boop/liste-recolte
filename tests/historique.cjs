@@ -27,7 +27,7 @@ function serveurSite() {
       if (f.endsWith('/')) f += 'index.html';
       if (f === '/cle-web.js') { r.writeHead(200, { 'Content-Type': 'text/javascript' }); return r.end("window.RECOLTE_CLE_WEB='';"); }
       if (f === '/config.js') { r.writeHead(200, { 'Content-Type': 'text/javascript' }); return r.end(`window.RECOLTE_DB_URL='${BASE}';`); }
-      const chemin = path.join(RACINE, f);
+      const chemin = require('./site.cjs').chemin(RACINE, f);
       if (!chemin.startsWith(RACINE) || !fs.existsSync(chemin)) { r.writeHead(404); return r.end(); }
       r.writeHead(200, { 'Content-Type': TYPES[path.extname(chemin)] || 'application/octet-stream' });
       fs.createReadStream(chemin).pipe(r);
@@ -83,7 +83,7 @@ const net = (t) => String(t || '').replace(/\s+/g, ' ').trim();
   await put('listes/semaines/' + WF, { produits: { bette: fiche.bette }, q: { bette: { mk: q(1) } } });
   // La liste en fichier du mercredi 4/11/2026 (faite avant 13D) : ses coches sont dans la base, sans liste figée.
   await put('listes/' + FICHIER, { done: { mesclun: { by: 'François', at: heure(FICHIER, 7, 40) } } });
-  const fichierListe = JSON.parse(fs.readFileSync(path.join(RACINE, 'listes', FICHIER + '.json'), 'utf8'));
+  const fichierListe = JSON.parse(fs.readFileSync(path.join(RACINE, 'tests', 'donnees', 'listes', FICHIER + '.json'), 'utf8'));
   const instantane = () => JSON.stringify(base.lire(''));
   const avant = instantane();
 

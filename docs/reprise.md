@@ -20,7 +20,7 @@ Le Champ de l'Aurore est un GAEC en maraîchage bio diversifié à Tronget (Alli
 ## Architecture (ne pas la changer sans raison)
 
 - Tout tient dans `index.html` (HTML, CSS et JS), sans bibliothèque ni étape de construction.
-- `listes/AAAA-MM-JJ.json` contient une liste par jour de récolte, et `listes/actuelle.json` désigne celle qui s'ouvre. `?liste=AAAA-MM-JJ` ouvre une ancienne liste.
+- *(Ancien, avant l'étape 13D ; depuis le 3/12/2026 le dépôt public n'a plus de liste de la ferme)* `listes/AAAA-MM-JJ.json` contient une liste par jour de récolte, et `listes/actuelle.json` désigne celle qui s'ouvre. `?liste=AAAA-MM-JJ` ouvre une ancienne liste.
 - Dans Firebase, sous `listes/<id>` : `order` (ordre des lignes) et `done/<produit>` (`{by, at}`). Les produits et les quantités restent dans le JSON du dépôt.
 - La lecture se fait en temps réel avec `EventSource` (flux REST de Firebase). L'écriture se fait par `PUT`/`DELETE`, avec une file d'attente hors ligne dans `localStorage`.
 - `sw.js` gère le hors ligne. **Il faut changer `CACHE` (actuellement `recolte-v6`) à chaque modification de l'appli.**

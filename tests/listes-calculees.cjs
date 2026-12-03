@@ -26,7 +26,7 @@ function serveurSite() {
       if (f.endsWith('/')) f += 'index.html';
       if (f === '/cle-web.js') { r.writeHead(200, { 'Content-Type': 'text/javascript' }); return r.end("window.RECOLTE_CLE_WEB='';"); }
       if (f === '/config.js') { r.writeHead(200, { 'Content-Type': 'text/javascript' }); return r.end(`window.RECOLTE_DB_URL='${BASE}';`); }
-      const chemin = path.join(RACINE, f);
+      const chemin = require('./site.cjs').chemin(RACINE, f);
       if (!chemin.startsWith(RACINE) || !fs.existsSync(chemin)) { r.writeHead(404); return r.end(); }
       r.writeHead(200, { 'Content-Type': TYPES[path.extname(chemin)] || 'application/octet-stream' });
       fs.createReadStream(chemin).pipe(r);
@@ -94,7 +94,7 @@ const NON_COMPAREES = ['celeri-branche', 'persil', 'poireau'];
   const W = iso(lundi(1)), LUN = W, MAR = plus(W, 1), MER = plus(W, 2);
   const listeAvant = { done: { mesclun: { by: 'Aurore', at: 1793730000000 } }, order: ['bette', 'mesclun'] };
   await put('listes/2026-11-04', listeAvant);
-  const fichier = JSON.parse(fs.readFileSync(path.join(RACINE, 'listes/2026-11-04.json'), 'utf8'));
+  const fichier = JSON.parse(fs.readFileSync(path.join(RACINE, 'tests/donnees/listes/2026-11-04.json'), 'utf8'));
   const deb0 = JSON.parse(fs.readFileSync(path.join(RACINE, 'referentiel/debouches.json'), 'utf8'));
 
   const nav = await chromium.launch();
