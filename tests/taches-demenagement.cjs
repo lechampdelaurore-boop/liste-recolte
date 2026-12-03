@@ -23,7 +23,7 @@ function serveurSite() {
       if (f === '/taches') f = '/taches.html';
       if (f === '/config.js') { r.writeHead(200, { 'Content-Type': 'text/javascript' }); return r.end(`window.RECOLTE_DB_URL='${BASE}';window.RECOLTE_AUTH_URL='${BASE}/v1';window.RECOLTE_JETON_URL='${BASE}/v1';`); }
       if (f === '/cle-web.js') { r.writeHead(200, { 'Content-Type': 'text/javascript' }); return r.end(`window.RECOLTE_CLE_WEB='${CLE}';`); }
-      const chemin = path.join(RACINE, f);
+      const chemin = require('./site.cjs').chemin(RACINE, f);
       if (!chemin.startsWith(RACINE) || !fs.existsSync(chemin) || fs.statSync(chemin).isDirectory()) { r.writeHead(404); return r.end(); }
       r.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); fs.createReadStream(chemin).pipe(r);
     });

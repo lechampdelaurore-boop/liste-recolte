@@ -326,7 +326,7 @@ const compte = async (email, mdp) => {
         if (fi.endsWith('/')) fi += 'index.html';
         if (fi === '/config.js') { rep.writeHead(200, { 'Content-Type': 'text/javascript' }); return rep.end(`window.RECOLTE_DB_URL='http://${NS}.localhost:9000';window.RECOLTE_AUTH_URL='${AUTH}/identitytoolkit.googleapis.com/v1';window.RECOLTE_JETON_URL='${AUTH}/securetoken.googleapis.com/v1';`); }
         if (fi === '/cle-web.js') { rep.writeHead(200, { 'Content-Type': 'text/javascript' }); return rep.end("window.RECOLTE_CLE_WEB='cle-demo';"); }
-        const c = path.join(RACINE, fi);
+        const c = require('./site.cjs').chemin(RACINE, fi);
         if (!c.startsWith(RACINE) || !fs.existsSync(c)) { rep.writeHead(404); return rep.end(); }
         rep.writeHead(200, { 'Content-Type': TYPES[path.extname(c)] || 'application/octet-stream' });
         fs.createReadStream(c).pipe(rep);
