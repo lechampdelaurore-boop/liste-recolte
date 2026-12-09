@@ -635,6 +635,11 @@ dialog.big{max-width:min(460px,94vw);width:100%}
 .cpt{display:grid;gap:10px;padding:14px}
 .cpt p{margin:0}
 .cpt code{font-size:.85rem;word-break:break-all}
+/* Notifications du stock sur ce téléphone (étape 26) : Réglages → Compte */
+.push-btns{display:flex;flex-wrap:wrap;gap:8px}
+.push-btns .sem-act{flex:1 1 140px}
+.sem-act.push-activer{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.push-msg{font-weight:600}
 .add-list{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px;max-height:50vh;overflow-y:auto}
 .add-list button{width:100%;text-align:left;padding:11px 12px;display:grid;gap:2px}
 .add-list small{font-weight:600;color:var(--muted)}
@@ -1201,6 +1206,7 @@ button.notif-i{cursor:pointer}
 :root[data-apparence="pixel"] .db label.dc-c{border:0;border-radius:0;font-family:var(--f-ui);font-weight:400;font-size:20px;margin:3px;box-shadow:0 -3px 0 var(--dc),0 3px 0 var(--dc),-3px 0 0 var(--dc),3px 0 0 var(--dc);background:#fff}
 :root[data-apparence="pixel"] .db label.dc-c:has(input:checked){background:var(--dc);color:#fff}
 :root[data-apparence="pixel"] .cpt p,:root[data-apparence="pixel"] .cpt .hint{font-size:20px}
+:root[data-apparence="pixel"] .sem-act.push-activer{background:var(--px-rose-f);color:#fff}
 /* Cases à remplir : fond blanc, marches, VT323 d'au moins 20 points (A9) */
 :root[data-apparence="pixel"] .db input[type=text],:root[data-apparence="pixel"] .db select,:root[data-apparence="pixel"] dialog input:not([type=checkbox]):not([type=radio]){border:0;border-radius:0;background:#fff;color:var(--fg);font-family:var(--f-ui);font-weight:400;font-size:21px;margin:3px 0;box-shadow:var(--px-cadre)}
 :root[data-apparence="pixel"] .db-nom input{color:var(--fg)}
@@ -1620,7 +1626,7 @@ var NOTIF_DELAI = 15 * 60 * 1000; // envoi automatique : 15 minutes après la de
 var NOTIF_ECART = 2 * 60 * 1000;  // jamais deux envois voulus pour la même semaine en moins de deux minutes
 var NOTIF_MAX = 30;
 var NOTIF_Q = 'orderBy=' + encodeURIComponent('"$key"') + '&limitToLast=' + NOTIF_MAX, NOTIF_Q5 = 'orderBy=' + encodeURIComponent('"$key"') + '&limitToLast=5';
-var cloche = {cfg:null, gen:0, items:{}, vus:null, gras:{}, lecture:false, recu:false, etat:'', coupe:0, envois:[], envoiEnCours:false, refus:''};
+var cloche = {cfg:null, gen:0, items:{}, vus:null, gras:{}, lecture:false, recu:false, etat:'', coupe:0, envois:[], envoiEnCours:false, refus:'', pushs:[], pushEnCours:false};
 function notifHeure(at){ var d = new Date(at); return d.getHours() + ' h ' + String(d.getMinutes()).padStart(2, '0'); }
 function notifJour(at){
   var d = new Date(at), auj = new Date(), hier = new Date(); hier.setDate(hier.getDate() - 1);
@@ -1658,9 +1664,10 @@ function clocheBrancher(cfg){
   cloche.gen++; cloche.cfg = cfg; cloche.lecture = false; cloche.items = ls(cfg.cle + '.copie') || {}; cloche.vus = ls(cfg.cle + '.vus');
   cloche.gras = {}; cloche.recu = false; cloche.etat = ''; cloche.coupe = 0; cloche.refus = '';
   cloche.envois = ls(cfg.cle + '.envois') || [];
+  cloche.pushs = ls(cfg.cle + '.push') || []; cloche.pushEnCours = false;
   clocheAfficher(); clocheRelancer(false);
 }
-function clocheOublier(){ cloche.gen++; cloche.lecture = false; cloche.cfg = null; cloche.items = {}; cloche.envois = []; if($('#notifDlg').open) $('#notifDlg').close(); clocheAfficher(); }
+function clocheOublier(){ cloche.gen++; cloche.lecture = false; cloche.cfg = null; cloche.items = {}; cloche.envois = []; cloche.pushs = []; cloche.pushEnCours = false; if($('#notifDlg').open) $('#notifDlg').close(); clocheAfficher(); }
 function clocheTriees(){
   return Object.keys(cloche.items).filter(function(k){ var n = cloche.items[k]; return n && typeof n === 'object' && n.type && typeof n.at === 'number'; })
     .sort(function(a, b){ return cloche.items[b].at - cloche.items[a].at || (a < b ? 1 : -1); });
@@ -1672,7 +1679,7 @@ function clocheNonLues(){ var v = cloche.vus || []; return clocheTriees().filter
 // en retard sur l'heure ; s'il y en a, on relit les 30 dernières. tous = true : relire quoi qu'il arrive.
 function clocheRelancer(tous){
   var c = cloche.cfg; if(!c || !c.pret()) return;
-  clocheEnvoyer();
+  clocheEnvoyer(); clochePousser();
   if(cloche.lecture) return;
   // Refus de la base (règles pas encore publiées) ou réseau coupé : on réessaie au plus une fois par minute.
   if(!tous && cloche.coupe && Date.now() - cloche.coupe < 60000) return;
@@ -1720,11 +1727,31 @@ function clocheEnvoyer(chemin, id, v){
     cloche.envoiEnCours = false;
     if(!r.ok && r.status !== 401 && r.status !== 403) return; // la base ne répond pas bien : on réessaiera
     cloche.envois = cloche.envois.filter(function(x){ return x !== e; }); ls(c.cle + '.envois', cloche.envois);
+    if(r.ok && e.chemin === '/notifs/ferme') clochePousser(e.id);
     // Refus de la base : un envoi voulu le dit ; un envoi automatique se tait (la notification existe peut-être déjà).
     if(!r.ok && !e.v.auto) cloche.refus = 'La base a refusé la notification : la ferme doit d\'abord publier les nouvelles règles de la base (voir le pas-à-pas).';
     if(c.apres) c.apres();
     clocheEnvoyer();
   }, function(){ if(cloche.gen === gen) cloche.envoiEnCours = false; });
+}
+// Notification sur le téléphone (étape 26, docs/CONTRAT_NOTIFICATIONS_TELEPHONE.md) : une fois la notification du magasin
+// écrite dans la base, la page demande au programme du site (functions/push/) de l'envoyer aux téléphones abonnés, avec
+// son seul identifiant (il relit lui-même la notification et ne l'envoie jamais deux fois). Sans réseau : au retour du
+// réseau, pendant un jour au plus. Toute réponse du programme clôt la demande (même « pas encore installé »).
+function clochePousser(id){
+  var c = cloche.cfg; if(!c) return;
+  if(id){ cloche.pushs.push({id:id, at:Date.now()}); ls(c.cle + '.push', cloche.pushs); }
+  cloche.pushs = cloche.pushs.filter(function(p){ return p && p.id && Date.now() - p.at < 864e5; });
+  if(cloche.pushEnCours || !cloche.pushs.length) return;
+  var p = cloche.pushs[0], gen = cloche.gen;
+  cloche.pushEnCours = true;
+  fetch('push/envoi', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({id:p.id}), cache:'no-store'}).then(function(r){
+    if(cloche.gen !== gen) return;
+    cloche.pushEnCours = false;
+    if(r.status === 429) return; // trop d'appels : on réessaiera avec la prochaine lecture
+    cloche.pushs = cloche.pushs.filter(function(x){ return x !== p; }); ls(c.cle + '.push', cloche.pushs);
+    clochePousser();
+  }, function(){ if(cloche.gen === gen) cloche.pushEnCours = false; });
 }
 function clocheEnAttente(id){ return cloche.envois.some(function(e){ return e.id === id; }); }
 function clocheAfficher(){
@@ -3432,7 +3459,7 @@ function brancherClocheFerme(){
       clocheVue = n.type === 'stock-fini' && manque.length ? {did:n.did, w:n.w, at:n.at, manque:manque} : null;
       saveUi(); render(); scrollTo(0, 0);
     },
-    apres:function(){ autoFerme(); if(ui.view === 'semaine' && !drag) render(); }});
+    apres:function(){ autoFerme(); pushOuvrirSiLue(); if(ui.view === 'semaine' && !drag) render(); }});
 }
 // État de la semaine du magasin (heure de sa dernière saisie, produits sans quantité) : relu avec les notifications.
 var suivi = {d:{}, lecture:{}};
@@ -6341,12 +6368,123 @@ function compteHtml(){
     '<p class="hint">Numéro du compte : <code>' + esc(compte.uid) + '</code></p>' +
     '<p class="hint">La connexion reste ouverte sur ce téléphone, même sans réseau. Le mot de passe n\'est pas gardé.</p>' +
     (n ? '<p class="hint">' + esc(enAttente()) + ' : ils partiront après la prochaine connexion.</p>' : '') +
-    '<button type="button" class="sem-act" data-a="deconnecter">Se déconnecter de ce téléphone</button></section>';
+    '<button type="button" class="sem-act" data-a="deconnecter">Se déconnecter de ce téléphone</button></section>' +
+    '<section class="card cpt push-bloc" id="pushBloc">' + pushHtml() + '</section>';
 }
 $('#debView').addEventListener('click', function(e){
   if(!e.target.closest('[data-a="deconnecter"]')) return;
   if(confirm('Se déconnecter de ce téléphone ? Il faudra l\'identifiant et le mot de passe pour revenir.')) perdreCompte('');
 });
+
+/* ---------- Notifications du stock sur ce téléphone (étape 26, docs/CONTRAT_NOTIFICATIONS_TELEPHONE.md) ----------
+   Réglages → Compte. « Activer » abonne CE téléphone (Web Push) : le navigateur demande l'autorisation une fois, la clé
+   publique vient du programme du site (functions/push/), l'abonnement s'écrit dans la base sous push/abonnements/<id>
+   (que seul ce programme lit). « Désactiver » l'efface et désabonne ce téléphone seulement. « Essayer » envoie une
+   notification d'essai à ce téléphone. Rien n'est demandé tout seul à l'ouverture. Réglage par appareil, comme
+   l'apparence : le repère « activé » est gardé sur le téléphone (recolte.push). La notification elle-même part de la
+   cloche (clochePousser), une fois la notification du magasin écrite dans la base. */
+var pushAbo = null, pushMsg = '', pushOccupe = false, pushOuvrir = null;
+function pushPossible(){ return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window; }
+function pushIPhone(){ return /iPhone|iPad|iPod/.test(navigator.userAgent || '') || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); }
+function pushId(endpoint){ var h = 2166136261; for(var i = 0; i < endpoint.length; i++){ h ^= endpoint.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return 'a' + h.toString(36); }
+function pushActif(){ var m = ls('recolte.push'); return !!(pushAbo && m && compte && m.endpoint === pushAbo.endpoint && m.uid === compte.uid); }
+function pushHtml(){
+  var h = '<h2 class="db-h">Notifications du stock sur ce téléphone</h2>' +
+    '<p class="hint">Une notification quand le magasin a saisi son stock, même l\'appli fermée. Ce réglage ne vaut que pour ce téléphone.</p>';
+  if(!pushPossible()) h += pushIPhone()
+    ? '<p class="push-etat">Sur iPhone, ajoutez d\'abord le Cumul à l\'écran d\'accueil (« Partager », puis « Sur l\'écran d\'accueil »), ouvrez-le depuis son icône et revenez ici.</p>'
+    : '<p class="push-etat">Non disponibles sur cet appareil.</p>';
+  else if(Notification.permission === 'denied') h += '<p class="push-etat">Refusées dans le navigateur. Pour les recevoir, autorisez les notifications du Cumul dans les réglages du téléphone, puis revenez ici.</p>';
+  else if(pushActif()) h += '<p class="push-etat"><b>Activées</b> sur ce téléphone.</p><div class="push-btns"><button type="button" class="sem-act" data-push="essai"' + (pushOccupe ? ' disabled' : '') + '>Essayer</button><button type="button" class="sem-act" data-push="desactiver"' + (pushOccupe ? ' disabled' : '') + '>Désactiver</button></div>';
+  else h += '<p class="push-etat">Pas activées sur ce téléphone.</p><div class="push-btns"><button type="button" class="sem-act push-activer" data-push="activer"' + (pushOccupe ? ' disabled' : '') + '>Activer</button></div>';
+  if(pushMsg && !(pushPossible() && Notification.permission === 'denied')) h += '<p class="push-msg" role="status">' + esc(pushMsg) + '</p>';
+  return h;
+}
+function pushMaj(){ var b = $('#pushBloc'); if(b) b.innerHTML = pushHtml(); }
+function pushLire(){
+  if(!pushPossible()) return Promise.resolve(null);
+  return navigator.serviceWorker.ready.then(function(reg){ return reg.pushManager.getSubscription(); }).then(function(s){ pushAbo = s; return s; }, function(){ return null; });
+}
+function pushOctets(s){ s = String(s).replace(/-/g, '+').replace(/_/g, '/'); while(s.length % 4) s += '='; var b = atob(s), u = new Uint8Array(b.length); for(var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
+function pushErreur(m){ var e = new Error(m); e.fr = true; return e; }
+// Appel à la base sans effet sur la pastille (un refus veut dire « règles pas encore publiées », pas « compte sans accès »).
+function pushBase(chemin, o){ return jetonFrais().then(function(){ return fetch(dbUrl(chemin), o); }); }
+function pushActiver(){
+  if(pushOccupe || !compte) return;
+  pushOccupe = true; pushMsg = 'Un instant…'; pushMaj();
+  var reg, s0;
+  Notification.requestPermission().then(function(p){
+    if(p !== 'granted') throw pushErreur(p === 'denied' ? 'Notifications refusées dans le navigateur : rien n\'est activé.' : 'Notifications pas autorisées : rien n\'est activé.');
+    return navigator.serviceWorker.ready;
+  }).then(function(r){ reg = r; return fetch('push/cle', {cache:'no-store'}); }).then(function(r){
+    if(!r.ok) throw pushErreur('Le programme des notifications n\'est pas encore installé sur le site (voir le pas-à-pas).');
+    return r.text();
+  }).then(function(cle){
+    var opts = {userVisibleOnly:true, applicationServerKey:pushOctets(cle.trim())};
+    return reg.pushManager.getSubscription().then(function(s){
+      // Un abonnement fait avec une autre clé ne marche plus : on le refait.
+      if(s && s.options && s.options.applicationServerKey){
+        var k = new Uint8Array(s.options.applicationServerKey), n = opts.applicationServerKey, meme = k.length === n.length && k.every(function(x, i){ return x === n[i]; });
+        if(!meme) return s.unsubscribe().then(function(){ return reg.pushManager.subscribe(opts); });
+      }
+      return s || reg.pushManager.subscribe(opts);
+    });
+  }).then(function(s){
+    s0 = s; pushAbo = s;
+    var j = s.toJSON(), v = {endpoint:j.endpoint, cles:{p256dh:j.keys.p256dh, auth:j.keys.auth}, by:String(compte.id || '?').slice(0, 40),
+      appareil:pushIPhone() ? 'iPhone' : (/Android/.test(navigator.userAgent) ? 'Android' : 'Ordinateur'), at:Date.now()};
+    return pushBase('/push/abonnements/' + pushId(j.endpoint), {method:'PUT', body:JSON.stringify(v)}).then(function(r){
+      if(r.status === 401 || r.status === 403) throw pushErreur('La base a refusé l\'abonnement : la ferme doit d\'abord publier les nouvelles règles de la base (voir le pas-à-pas).');
+      if(!r.ok) throw pushErreur('La base ne répond pas bien. Réessayer plus tard.');
+    });
+  }).then(function(){
+    ls('recolte.push', {endpoint:s0.endpoint, uid:compte.uid, at:Date.now()});
+    pushMsg = 'C\'est fait. Touchez « Essayer » pour vérifier.';
+  }).catch(function(e){
+    pushMsg = e && e.fr ? e.message : 'Le téléphone n\'a pas pu s\'abonner aux notifications. Réessayer plus tard, avec du réseau.';
+  }).then(function(){ pushOccupe = false; pushMaj(); });
+}
+function pushEssayer(){
+  if(pushOccupe || !pushAbo) return;
+  pushOccupe = true; pushMsg = 'Envoi…'; pushMaj();
+  fetch('push/essai', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({endpoint:pushAbo.endpoint}), cache:'no-store'})
+    .then(function(r){ return r.text(); }).then(function(t){ pushMsg = t.trim().replace(/^(OK|ERREUR)\s*/, ''); }, function(){ pushMsg = 'Pas de réseau.'; })
+    .then(function(){ pushOccupe = false; pushMaj(); });
+}
+function pushDesactiver(){
+  if(pushOccupe || !pushAbo) return;
+  pushOccupe = true; pushMsg = 'Un instant…'; pushMaj();
+  var s = pushAbo;
+  // Effacé de la base si possible ; sinon le programme l'effacera de lui-même (abonnement mort) au prochain envoi.
+  pushBase('/push/abonnements/' + pushId(s.endpoint), {method:'DELETE'}).catch(function(){}).then(function(){ return s.unsubscribe().catch(function(){}); }).then(function(){
+    pushAbo = null; ls('recolte.push', null); pushOccupe = false;
+    pushMsg = 'Ce téléphone ne recevra plus les notifications du stock.'; pushMaj();
+  });
+}
+$('#debView').addEventListener('click', function(e){
+  var b = e.target.closest('[data-push]'); if(!b) return;
+  if(b.dataset.push === 'activer') pushActiver();
+  else if(b.dataset.push === 'essai') pushEssayer();
+  else if(b.dataset.push === 'desactiver') pushDesactiver();
+});
+pushLire().then(pushMaj);
+// Notification touchée : « ?notif=<id> » ouvre l'onglet Semaine de la bonne semaine, comme la même notification touchée
+// dans la cloche (une fois les notifications lues).
+(function(){
+  var q = new URLSearchParams(location.search), id = q.get('notif');
+  if(!id) return;
+  pushOuvrir = id;
+  q.delete('notif');
+  try{ history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash); }catch(e){}
+})();
+function pushOuvrirSiLue(){
+  var c = cloche.cfg, n = pushOuvrir && cloche.items[pushOuvrir];
+  if(!n || !c || !c.ouvrir) return;
+  if(cloche.vus && cloche.vus.indexOf(pushOuvrir) < 0){ cloche.vus.push(pushOuvrir); ls(c.cle + '.vus', cloche.vus); clocheAfficher(); }
+  pushOuvrir = null; c.ouvrir(n);
+}
+// Notification arrivée pendant que le Cumul est ouvert : la cloche relit tout de suite.
+if('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', function(e){ if(e.data && e.data.type === 'push-stock') clocheRelancer(true); });
 
 if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function(){});
 start();

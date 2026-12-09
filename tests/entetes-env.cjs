@@ -5,7 +5,8 @@
 //   APPARENCE=pixel node -r ./tests/entetes-env.cjs tests/connexion.cjs
 // Les en-têtes sont lus dans _headers (bloc « /* ») et ajoutés par le serveur de test lui-même à chaque réponse HTML
 // (comme Cloudflare, sans intercepter le navigateur). Seule différence avec le site : connect-src accepte aussi
-// http://localhost:* (et 127.0.0.1), où tournent le faux Firebase et la fausse connexion des tests (en ligne, la base est
+// http://localhost:* (et 127.0.0.1, et http://*.localhost:* pour la base de l'émulateur officiel, tests/push.cjs), où tournent le
+// faux Firebase et la fausse connexion des tests (en ligne, la base est
 // en https://…firebasedatabase.app). La CSP d'une page vaut pour tout ce qu'elle charge : les autres fichiers ne sont pas
 // touchés.
 const fs = require('fs');
@@ -26,7 +27,7 @@ function lireEntetes(fichier) {
 
 const ENTETES = lireEntetes(path.join(__dirname, '..', '_headers'));
 const POUR_TEST = { ...ENTETES };
-if (POUR_TEST['Content-Security-Policy']) POUR_TEST['Content-Security-Policy'] = POUR_TEST['Content-Security-Policy'].replace(/connect-src ([^;]*)/, 'connect-src $1 http://localhost:* http://127.0.0.1:*');
+if (POUR_TEST['Content-Security-Policy']) POUR_TEST['Content-Security-Policy'] = POUR_TEST['Content-Security-Policy'].replace(/connect-src ([^;]*)/, 'connect-src $1 http://localhost:* http://127.0.0.1:* http://*.localhost:*');
 
 const refus = [];
 let pages = 0, navigateurs = 0;

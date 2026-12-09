@@ -447,7 +447,10 @@ async function pointsDifferents(page, a, b) {
     let refMag = '';
     try { refMag = execSync(`git -C "${RACINE}" show ${REF}:magasin.html`, { stdio: ['ignore', 'pipe', 'ignore'] }).toString(); } catch (e) { refMag = ''; }
     const ici = fs.readFileSync(path.join(RACINE, 'magasin.html'), 'utf8');
-    verifie(!!refMag && refMag === ici, 'T13, R19. magasin.html identique à ' + REF);
+    // Le code de la cloche (blocs CLOCHE-DEBUT … CLOCHE-FIN) est commun aux deux pages et peut changer avec elle
+    // (tests/notifications.cjs vérifie qu'il est identique dans index.html) ; tout le reste de la page est inchangé.
+    const horsCloche = (t) => t.split(/CLOCHE-DEBUT/).map((x, i) => (i ? x.slice(x.indexOf('CLOCHE-FIN')) : x)).join('CLOCHE-DEBUT');
+    verifie(!!refMag && horsCloche(refMag) === horsCloche(ici), 'T13, R19. magasin.html identique à ' + REF + ' (hors code commun de la cloche)');
     const { ctx, page: M } = await appareil(nav, TEL, PIXEL, SITE);
     await M.goto(SITE + '/magasin'); await pause(1500);
     const m = await M.evaluate(() => ({ attr: document.documentElement.hasAttribute('data-apparence'), cle: localStorage.getItem('recolte.apparence'), fond: getComputedStyle(document.body).backgroundColor, polices: Array.from(document.fonts).filter((f) => f.status === 'loaded').map((f) => f.family.replace(/"/g, '')).join() }));

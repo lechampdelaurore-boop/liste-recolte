@@ -291,8 +291,12 @@ const compte = async (email, mdp) => {
     await ecrit('notifs/ferme/n9', { at: 1 }, sv.idToken, 'PUT'), await ecrit('agent/propositions/sv', pr(), sv.idToken, 'PUT'), await ecrit('taches-historique/sv', { fin: 1 }, sv.idToken, 'PUT'), await ecrit('rappel/vapid', { publique: 'x' }, sv.idToken, 'PUT'),
     await appel('listes/2026-11-04', sv.idToken, { method: 'DELETE' }), await ecrit('', { listes: null }, sv.idToken)];
   verifie(rSvE.every((x) => x.s === 401), 'sauvegarde : aucune écriture ni effacement, nulle part, pas même son propre profil (' + rSvE.map((x) => x.s).join(',') + ')');
-  const premiers = Object.keys(JSON.parse(regles).rules).filter((k) => k !== 'rappel').sort().join();
-  verifie(premiers === NOEUDS_SAUVEGARDE.slice().sort().join(), 'chaque nœud des règles, sauf rappel/, est dans la liste de la sauvegarde (nœud ajouté aux règles : l\'ajouter aussi à sauvegarde/reglages.json d\'outils-de-la-ferme)');
+  const premiers = Object.keys(JSON.parse(regles).rules).filter((k) => k !== 'rappel' && k !== 'push').sort().join();
+  verifie(premiers === NOEUDS_SAUVEGARDE.slice().sort().join(), 'chaque nœud des règles, sauf rappel/ et push/, est dans la liste de la sauvegarde (nœud ajouté aux règles : l\'ajouter aussi à sauvegarde/reglages.json d\'outils-de-la-ferme)');
+  // push/ (étape 26) : la sauvegarde lit ses abonnements et ses envois, jamais ses clés d'envoi (push/cles), comme rappel/.
+  const rSvP = [await appel('push/abonnements', sv.idToken), await appel('push/envoyes', sv.idToken), await appel('push/cles', sv.idToken), await appel('push', sv.idToken)];
+  const sousPush = Object.keys(JSON.parse(regles).rules.push).filter((k) => !k.startsWith('.')).sort().join();
+  verifie(rSvP.map((x) => x.s).join() === '200,200,401,401' && sousPush === 'abonnements,cles,envoyes', 'sauvegarde : push/abonnements et push/envoyes lus (à mettre dans sauvegarde/reglages.json), jamais push/cles (' + rSvP.map((x) => x.s).join(',') + ')');
   const rSvF = await appel('profils', f.idToken), rSvA = await appel('notifs', f.idToken), rSvG = await appel('agent', g.idToken);
   verifie([rSvF.s, rSvA.s, rSvG.s].every((x) => x === 401), 'les autres profils ne gagnent rien : la ferme ne lit ni tous les profils ni tout notifs/, l\'agent ne lit pas tout agent/');
   r = await appel('listes/2026-11-04', 'jeton-abime');
