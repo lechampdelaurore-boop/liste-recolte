@@ -52,7 +52,7 @@ Le magasin ne prévient pas à chaque produit : il écrit **une** notification `
 2. **Mise en service, à François** : création du compte, saisie des trois valeurs, collage des règles, « vas-y » pour la porte (rien n'est créé chez Cloudflare avant). Pas-à-pas `docs/PAS_A_PAS_PUSH.md` écrit avec le code.
 3. **Essai réel** : François, puis Aurore, sur leurs Android (« Activer », « Essayer », puis un vrai stock du magasin).
 
-## Points à confirmer par François
+## Points confirmés par François le 9/12/2026 (cartes de décision, selon les recommandations)
 
 1. **Texte « incomplet »** (C2) : « Le stock du magasin est incomplet » pour l'envoi automatique ; recommandé, car dire « a saisi son stock » alors qu'il manque des quantités tromperait.
 2. **Porte dans l'appli (Pages Function), plutôt qu'un Worker à part** (C6) : recommandé (aucun site de plus, pas de changement de `_headers`) ; contrepartie : pas de minuterie propre, d'où l'option de l'horloge.
