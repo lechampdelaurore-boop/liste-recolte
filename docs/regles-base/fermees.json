@@ -5,7 +5,7 @@
       ".write": "auth != null && root.child('profils').child(auth.uid).val() === 'ferme'",
       "reglages": {
         "debouches": {
-          ".read": "auth != null && root.child('profils').child(auth.uid).val() === 'agent'"
+          ".read": "auth != null && (root.child('profils').child(auth.uid).val() === 'agent' || root.child('profils').child(auth.uid).val() === 'push')"
         }
       }
     },
@@ -87,7 +87,7 @@
     "notifs": {
       ".read": "auth != null && root.child('profils').child(auth.uid).val() === 'sauvegarde'",
       "ferme": {
-        ".read": "auth != null && root.child('profils').child(auth.uid).val() === 'ferme'",
+        ".read": "auth != null && (root.child('profils').child(auth.uid).val() === 'ferme' || root.child('profils').child(auth.uid).val() === 'push')",
         "$id": {
           ".write": "auth != null && newData.exists() && (!data.exists() || data.child('at').val() === newData.child('at').val()) && (root.child('profils').child(auth.uid).val() === 'magasin:' + newData.child('did').val() || (root.child('profils').child(auth.uid).val() === 'ferme' && newData.child('auto').val() === true))",
           ".validate": "newData.hasChildren(['type', 'did', 'w', 'by', 'n', 'at']) && $id.length <= 120",
@@ -115,6 +115,39 @@
             "at": { ".validate": "newData.isNumber()" },
             "$autre": { ".validate": false }
           }
+        }
+      }
+    },
+    "push": {
+      ".read": "auth != null && root.child('profils').child(auth.uid).val() === 'push'",
+      "cles": {
+        ".write": "auth != null && root.child('profils').child(auth.uid).val() === 'push'"
+      },
+      "abonnements": {
+        ".read": "auth != null && root.child('profils').child(auth.uid).val() === 'sauvegarde'",
+        "$id": {
+          ".write": "auth != null && (root.child('profils').child(auth.uid).val() === 'ferme' || (root.child('profils').child(auth.uid).val() === 'push' && !newData.exists()))",
+          ".validate": "newData.hasChildren(['endpoint', 'cles', 'by', 'at']) && $id.matches(/^a[0-9a-z]{1,20}$/)",
+          "endpoint": { ".validate": "newData.isString() && newData.val().length <= 1000 && newData.val().matches(/^https?:\\/\\//)" },
+          "cles": {
+            ".validate": "newData.hasChildren(['p256dh', 'auth'])",
+            "p256dh": { ".validate": "newData.isString() && newData.val().length <= 200" },
+            "auth": { ".validate": "newData.isString() && newData.val().length <= 100" },
+            "$autre": { ".validate": false }
+          },
+          "by": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 40" },
+          "appareil": { ".validate": "newData.isString() && newData.val().length <= 20" },
+          "at": { ".validate": "newData.isNumber()" },
+          "$autre": { ".validate": false }
+        }
+      },
+      "envoyes": {
+        ".read": "auth != null && root.child('profils').child(auth.uid).val() === 'sauvegarde'",
+        "$id": {
+          ".write": "auth != null && root.child('profils').child(auth.uid).val() === 'push' && !data.exists() && newData.exists()",
+          ".validate": "newData.hasChildren(['at']) && $id.length <= 120",
+          "at": { ".validate": "newData.isNumber()" },
+          "$autre": { ".validate": false }
         }
       }
     },

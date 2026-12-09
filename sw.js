@@ -2,7 +2,7 @@
 // La base Firebase (autre domaine) n'est jamais mise en cache.
 // /taches (taches.html) : depuis le 19/11/2026, seulement la page « Aurore Task a déménagé » qui renvoie vers la
 // nouvelle adresse d'Aurore Task (dépôt aurore-task) ; sans réseau, elle retombe sur elle-même, pas sur le Cumul.
-var CACHE = 'recolte-v81';
+var CACHE = 'recolte-v82';
 // Les fichiers de l'apparence pixel art (étape 48, de press-start-2p.woff2 à vignette-pixel.png) sont gardés pour tous,
 // même restés en classique, pour pouvoir la choisir sans réseau.
 var SHELL = ['./', './index.html', './config.js', './cle-web.js', './manifest.webmanifest', './favicon.ico', './icons/cumul-cagette.svg', './icons/cumul-cagette-192.png', './referentiel/conditionnements.json', './referentiel/debouches.json', './especes/plants.svg', './especes/modifies.svg', './polices/bricolage-grotesque.woff2', './polices/dm-sans.woff2', './polices/open-sans.woff2',
@@ -27,5 +27,36 @@ self.addEventListener('fetch', function (e) {
     return res;
   }).catch(function () {
     return caches.match(req, { ignoreSearch: req.mode === 'navigate' }).then(function (hit) { return hit || (url.pathname.indexOf('/taches') >= 0 ? caches.match('./taches').then(function (t) { return t || caches.match('./taches.html'); }) : caches.match('./index.html')); });
+  }));
+});
+
+// Notification sur le téléphone quand le magasin a saisi son stock (étape 26, docs/CONTRAT_NOTIFICATIONS_TELEPHONE.md),
+// envoyée par le programme du site (functions/push/[[chemin]].js). Contenu chiffré : {titre, texte, tag, url, essai?}.
+// Le Cumul déjà ouvert et à l'écran : pas de notification du téléphone, la cloche suffit (elle relit tout de suite).
+self.addEventListener('push', function (e) {
+  var d = {};
+  try { d = e.data ? e.data.json() : {}; } catch (x) { d = { texte: e.data ? e.data.text() : '' }; }
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (ws) {
+    var cumul = ws.filter(function (w) { return w.url.indexOf(self.registration.scope) === 0 && !/\/(magasin|taches)/.test(w.url.slice(self.registration.scope.length - 1)); });
+    cumul.forEach(function (w) { w.postMessage({ type: 'push-stock' }); });
+    if (!d.essai && cumul.some(function (w) { return w.visibilityState === 'visible' && w.focused; })) return;
+    return self.registration.showNotification(d.titre || 'Le magasin a saisi son stock', {
+      body: d.texte || '', tag: d.tag || 'stock', renotify: true,
+      icon: 'icons/cumul-cagette-192.png', badge: 'icons/cumul-cagette-192.png', lang: 'fr',
+      data: { url: d.url || './' }
+    });
+  }));
+});
+self.addEventListener('notificationclick', function (e) {
+  var n = e.notification, url = new URL((n.data && n.data.url) || './', self.registration.scope).href;
+  n.close();
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (ws) {
+    for (var i = 0; i < ws.length; i++) {
+      var w = ws[i];
+      if (w.url.indexOf(self.registration.scope) === 0 && !/\/(magasin|taches)/.test(w.url.slice(self.registration.scope.length - 1)) && 'focus' in w) {
+        return w.navigate(url).then(function (x) { return (x || w).focus(); }, function () { return w.focus(); });
+      }
+    }
+    return self.clients.openWindow(url);
   }));
 });

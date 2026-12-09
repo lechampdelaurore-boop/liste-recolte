@@ -2,6 +2,8 @@
 
 ## 2026-12-09
 
+- **Notification sur le téléphone quand le magasin saisit son stock** (étape 26, contrat `docs/CONTRAT_NOTIFICATIONS_TELEPHONE.md`, « vas-y » de François du 9/12 pour le code et la porte). Nouveau `functions/push/[[chemin]].js` (Pages Function sous `/push/…` : `etat`, `cle`, `envoi`, `essai` ; Web Push sans bibliothèque ; compte `push`, secret `PUSH_MDP` ; clés d'envoi créées par le programme dans `push/cles`). Cloche (bloc identique dans `index.html` et `magasin.html`) : après l'écriture d'une notification `notifs/ferme/<id>`, appel de `push/envoi` avec l'identifiant (au retour du réseau s'il le faut, un jour au plus). `index.html` : cadre « Notifications du stock sur ce téléphone » dans Réglages → Compte (Activer, Essayer, Désactiver, refusées, iPhone, non disponibles ; classique et pixel art), ouverture par `?notif=<id>` sur l'onglet Semaine, page Stock. `sw.js` : affichage de la notification (sauf Cumul à l'écran), appui ; `CACHE` recolte-v82. Règles : nœud `push/`, lecture de `notifs/ferme` et des débouchés par le profil `push`, lecture de `push/abonnements` et `push/envoyes` par la sauvegarde ; règles d'avant dans `fermees-sans-push.json`. Nouveau test `tests/push.cjs` ; `tests/regles.cjs` adapté. Nouveau `docs/PAS_A_PAS_PUSH.md`. Rien n'est créé chez Cloudflare ni dans la base avant la mise en service avec François.
+
 - **Contrat des notifications sur le téléphone** (étape 26, demande de François du 9/12) : nouveau `docs/CONTRAT_NOTIFICATIONS_TELEPHONE.md`, ligne 26 de la roadmap mise à jour. Documentation seulement : aucun code, aucun service Cloudflare, aucune règle, aucune donnée touchée.
 
 ## 2026-12-03

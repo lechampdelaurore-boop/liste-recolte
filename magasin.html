@@ -292,7 +292,7 @@ var NOTIF_DELAI = 15 * 60 * 1000; // envoi automatique : 15 minutes après la de
 var NOTIF_ECART = 2 * 60 * 1000;  // jamais deux envois voulus pour la même semaine en moins de deux minutes
 var NOTIF_MAX = 30;
 var NOTIF_Q = 'orderBy=' + encodeURIComponent('"$key"') + '&limitToLast=' + NOTIF_MAX, NOTIF_Q5 = 'orderBy=' + encodeURIComponent('"$key"') + '&limitToLast=5';
-var cloche = {cfg:null, gen:0, items:{}, vus:null, gras:{}, lecture:false, recu:false, etat:'', coupe:0, envois:[], envoiEnCours:false, refus:''};
+var cloche = {cfg:null, gen:0, items:{}, vus:null, gras:{}, lecture:false, recu:false, etat:'', coupe:0, envois:[], envoiEnCours:false, refus:'', pushs:[], pushEnCours:false};
 function notifHeure(at){ var d = new Date(at); return d.getHours() + ' h ' + String(d.getMinutes()).padStart(2, '0'); }
 function notifJour(at){
   var d = new Date(at), auj = new Date(), hier = new Date(); hier.setDate(hier.getDate() - 1);
@@ -330,9 +330,10 @@ function clocheBrancher(cfg){
   cloche.gen++; cloche.cfg = cfg; cloche.lecture = false; cloche.items = ls(cfg.cle + '.copie') || {}; cloche.vus = ls(cfg.cle + '.vus');
   cloche.gras = {}; cloche.recu = false; cloche.etat = ''; cloche.coupe = 0; cloche.refus = '';
   cloche.envois = ls(cfg.cle + '.envois') || [];
+  cloche.pushs = ls(cfg.cle + '.push') || []; cloche.pushEnCours = false;
   clocheAfficher(); clocheRelancer(false);
 }
-function clocheOublier(){ cloche.gen++; cloche.lecture = false; cloche.cfg = null; cloche.items = {}; cloche.envois = []; if($('#notifDlg').open) $('#notifDlg').close(); clocheAfficher(); }
+function clocheOublier(){ cloche.gen++; cloche.lecture = false; cloche.cfg = null; cloche.items = {}; cloche.envois = []; cloche.pushs = []; cloche.pushEnCours = false; if($('#notifDlg').open) $('#notifDlg').close(); clocheAfficher(); }
 function clocheTriees(){
   return Object.keys(cloche.items).filter(function(k){ var n = cloche.items[k]; return n && typeof n === 'object' && n.type && typeof n.at === 'number'; })
     .sort(function(a, b){ return cloche.items[b].at - cloche.items[a].at || (a < b ? 1 : -1); });
@@ -344,7 +345,7 @@ function clocheNonLues(){ var v = cloche.vus || []; return clocheTriees().filter
 // en retard sur l'heure ; s'il y en a, on relit les 30 dernières. tous = true : relire quoi qu'il arrive.
 function clocheRelancer(tous){
   var c = cloche.cfg; if(!c || !c.pret()) return;
-  clocheEnvoyer();
+  clocheEnvoyer(); clochePousser();
   if(cloche.lecture) return;
   // Refus de la base (règles pas encore publiées) ou réseau coupé : on réessaie au plus une fois par minute.
   if(!tous && cloche.coupe && Date.now() - cloche.coupe < 60000) return;
@@ -392,11 +393,31 @@ function clocheEnvoyer(chemin, id, v){
     cloche.envoiEnCours = false;
     if(!r.ok && r.status !== 401 && r.status !== 403) return; // la base ne répond pas bien : on réessaiera
     cloche.envois = cloche.envois.filter(function(x){ return x !== e; }); ls(c.cle + '.envois', cloche.envois);
+    if(r.ok && e.chemin === '/notifs/ferme') clochePousser(e.id);
     // Refus de la base : un envoi voulu le dit ; un envoi automatique se tait (la notification existe peut-être déjà).
     if(!r.ok && !e.v.auto) cloche.refus = 'La base a refusé la notification : la ferme doit d\'abord publier les nouvelles règles de la base (voir le pas-à-pas).';
     if(c.apres) c.apres();
     clocheEnvoyer();
   }, function(){ if(cloche.gen === gen) cloche.envoiEnCours = false; });
+}
+// Notification sur le téléphone (étape 26, docs/CONTRAT_NOTIFICATIONS_TELEPHONE.md) : une fois la notification du magasin
+// écrite dans la base, la page demande au programme du site (functions/push/) de l'envoyer aux téléphones abonnés, avec
+// son seul identifiant (il relit lui-même la notification et ne l'envoie jamais deux fois). Sans réseau : au retour du
+// réseau, pendant un jour au plus. Toute réponse du programme clôt la demande (même « pas encore installé »).
+function clochePousser(id){
+  var c = cloche.cfg; if(!c) return;
+  if(id){ cloche.pushs.push({id:id, at:Date.now()}); ls(c.cle + '.push', cloche.pushs); }
+  cloche.pushs = cloche.pushs.filter(function(p){ return p && p.id && Date.now() - p.at < 864e5; });
+  if(cloche.pushEnCours || !cloche.pushs.length) return;
+  var p = cloche.pushs[0], gen = cloche.gen;
+  cloche.pushEnCours = true;
+  fetch('push/envoi', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({id:p.id}), cache:'no-store'}).then(function(r){
+    if(cloche.gen !== gen) return;
+    cloche.pushEnCours = false;
+    if(r.status === 429) return; // trop d'appels : on réessaiera avec la prochaine lecture
+    cloche.pushs = cloche.pushs.filter(function(x){ return x !== p; }); ls(c.cle + '.push', cloche.pushs);
+    clochePousser();
+  }, function(){ if(cloche.gen === gen) cloche.pushEnCours = false; });
 }
 function clocheEnAttente(id){ return cloche.envois.some(function(e){ return e.id === id; }); }
 function clocheAfficher(){
