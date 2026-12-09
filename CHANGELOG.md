@@ -1,5 +1,9 @@
 # Historique des changements
 
+## 2026-12-09
+
+- **Contrat des notifications sur le téléphone** (étape 26, demande de François du 9/12) : nouveau `docs/CONTRAT_NOTIFICATIONS_TELEPHONE.md`, ligne 26 de la roadmap mise à jour. Documentation seulement : aucun code, aucun service Cloudflare, aucune règle, aucune donnée touchée.
+
 ## 2026-12-03
 
 - **Listes réelles retirées du dépôt public** (point 7 de l'état des lieux sécurité du 29/11, accord de François du 3/12). Retirés : `listes/2026-11-04.json` (liste de récolte réelle du 4/11) et `listes/actuelle.json` (ne servait plus depuis 13D). `sw.js` : `actuelle.json` n'est plus gardé hors ligne, `CACHE` recolte-v81. Les tests servent une liste d'exemple, `tests/donnees/listes/2026-11-04.json`, à l'ancienne adresse `/listes/…` (nouveau `tests/site.cjs`, utilisé par les serveurs de test) ; textes de source et emplacements remplacés, produits et quantités gardés pour ne changer aucun test. Aucun changement d'écran ; base Firebase non touchée. L'Historique du 4/11 n'affiche plus les quantités de ce jour (coches gardées). L'historique Git n'est pas réécrit (choix de François du 3/12).

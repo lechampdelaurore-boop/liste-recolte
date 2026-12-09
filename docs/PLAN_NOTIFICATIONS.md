@@ -74,6 +74,8 @@ Un fil de notifications par côté, ajout seulement (jamais modifié ni effacé,
 
 ## Une vraie notification sur le téléphone, appli fermée ? (étape 26, à décider)
 
+*Mise à jour du 9/12/2026 : François la veut (stock du magasin). Le contrat est dans `docs/CONTRAT_NOTIFICATIONS_TELEPHONE.md` ; ce qui suit reste l'analyse d'origine du 12/11.*
+
 **Réponse courte : oui c'est possible, mais pas sans un petit serveur, et pas gratuitement sans conséquence. Je recommande de ne pas le faire maintenant.**
 
 Ce qu'il faut savoir (d'après mes connaissances, **à revérifier à la source avant de lancer l'étape 26**, c'est pourquoi je la marque « non vérifié ») :
