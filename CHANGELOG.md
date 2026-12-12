@@ -1,5 +1,9 @@
 # Historique des changements
 
+## 2026-12-13
+
+- **Martin a accès au Cumul et à Farm tasks** (« vas-y » de François, ouverture d'accès). Sauvegarde de la base juste avant (`outils-de-la-ferme` run 84). Profil de `martin@ferme.invalid` passé de `equipe` (tâches seulement) à `ferme` dans la base, vérifié après rechargement. Aucune règle ni aucun code changé. Registres seulement.
+
 ## 2026-12-09
 
 - **Notifications du stock sur le téléphone mises en service** (étape 26, pas-à-pas `docs/PAS_A_PAS_PUSH.md`) : compte `push`, profil, règles `fermees.json` publiées, secret `PUSH_MDP` dans Cloudflare, redéploiement ; `/push/etat` = « PUSH PRÊT » ; essai reçu sur le téléphone de François. Sauvegarde de nuit à jour (`outils-de-la-ferme` PR #11). Registres seulement dans ce dépôt : aucun code changé.
