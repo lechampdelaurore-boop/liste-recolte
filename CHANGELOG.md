@@ -3,6 +3,7 @@
 ## 2026-12-13
 
 - **Martin a accès au Cumul et à Farm tasks** (« vas-y » de François, ouverture d'accès). Sauvegarde de la base juste avant (`outils-de-la-ferme` run 84). Profil de `martin@ferme.invalid` passé de `equipe` (tâches seulement) à `ferme` dans la base, vérifié après rechargement. Aucune règle ni aucun code changé. Registres seulement.
+- **Nouveau mot de passe pour Martin** : mot de passe oublié, compte supprimé puis recréé (méthode de `docs/PAS_A_PAS_SECURITE.md`), mot de passe tapé par François, profil `ferme` posé sur le nouveau compte, entrée de l'ancien compte retirée. Registres seulement.
 
 ## 2026-12-09
 
