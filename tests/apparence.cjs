@@ -448,9 +448,11 @@ async function pointsDifferents(page, a, b) {
     try { refMag = execSync(`git -C "${RACINE}" show ${REF}:magasin.html`, { stdio: ['ignore', 'pipe', 'ignore'] }).toString(); } catch (e) { refMag = ''; }
     const ici = fs.readFileSync(path.join(RACINE, 'magasin.html'), 'utf8');
     // Le code de la cloche (blocs CLOCHE-DEBUT … CLOCHE-FIN) est commun aux deux pages et peut changer avec elle
-    // (tests/notifications.cjs vérifie qu'il est identique dans index.html) ; tout le reste de la page est inchangé.
-    const horsCloche = (t) => t.split(/CLOCHE-DEBUT/).map((x, i) => (i ? x.slice(x.indexOf('CLOCHE-FIN')) : x)).join('CLOCHE-DEBUT');
-    verifie(!!refMag && horsCloche(refMag) === horsCloche(ici), 'T13, R19. magasin.html identique à ' + REF + ' (hors code commun de la cloche)');
+    // (tests/notifications.cjs vérifie qu'il est identique dans index.html) ; de même le code des miniatures (« // Miniatures des
+    // espèces » … fin de miniHtml, tests/miniatures.cjs vérifie qu'il est identique, 15/12 : scarole) ; tout le reste est inchangé.
+    const horsMini = (t) => { const a = t.indexOf('// Miniatures des espèces'); return a < 0 ? t : t.slice(0, a) + t.slice(t.indexOf('\n}\n', t.indexOf('function miniHtml', a)) + 3); };
+    const horsCloche = (t) => horsMini(t.split(/CLOCHE-DEBUT/).map((x, i) => (i ? x.slice(x.indexOf('CLOCHE-FIN')) : x)).join('CLOCHE-DEBUT'));
+    verifie(!!refMag && horsCloche(refMag) === horsCloche(ici), 'T13, R19. magasin.html identique à ' + REF + ' (hors code commun de la cloche et des miniatures)');
     const { ctx, page: M } = await appareil(nav, TEL, PIXEL, SITE);
     await M.goto(SITE + '/magasin'); await pause(1500);
     const m = await M.evaluate(() => ({ attr: document.documentElement.hasAttribute('data-apparence'), cle: localStorage.getItem('recolte.apparence'), fond: getComputedStyle(document.body).backgroundColor, polices: Array.from(document.fonts).filter((f) => f.status === 'loaded').map((f) => f.family.replace(/"/g, '')).join() }));
