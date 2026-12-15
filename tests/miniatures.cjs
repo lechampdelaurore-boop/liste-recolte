@@ -111,6 +111,7 @@ const resume = (l) => l.map((x) => x.nom.split('\n')[0].slice(0, 30) + '→' + (
   const rouge = (modif.match(/<symbol id="radis-rave-rouge"[\s\S]*?<\/symbol>/) || [''])[0], noir = (svg.match(/<symbol id="radis-rave"[\s\S]*?<\/symbol>/) || [''])[0];
   const formes = (s) => s.replace(/<symbol[^>]*>/, '').replace(/#[0-9A-Fa-f]{6}/g, '');
   verifie(rouge && formes(rouge) === formes(noir) && !rouge.includes('#221F38') && rouge.includes('#C8304F'), 'radis rouge-rose (especes/modifies.svg) : exactement la forme du radis-rave d\'Ouvre ta ferme, seules les couleurs changent (noir → rouge-rose)');
+  verifie(especeDe('Scarole') === 'chicoree-scarole' && especeDe('Scarole blanchie') === 'chicoree-scarole' && especeDe('Salade scarole') === 'chicoree-scarole' && especeDe('Chicorée scarole') === 'chicoree-scarole' && especeDe('Salade Batavia Verte') === 'laitue', '« Scarole » (produit ajouté dans Réglages → Produits, 15/12) prend le dessin « chicoree-scarole » d\'Ouvre ta ferme, tel quel (choix de François) ; les autres salades gardent la laitue');
   verifie(especeDe("Radis d'hiver en mélange") === 'radis-rave-rouge' && especeDe('Radis noir rond') === 'radis-rave', '« Radis d\'hiver en mélange » prend le radis rouge-rose, « Radis noir rond » garde le radis noir');
 
   // Données : une semaine avec six produits, dont un sans dessin, et le mercredi en jour de récolte.
