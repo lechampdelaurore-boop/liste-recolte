@@ -1,5 +1,9 @@
 # Historique des changements
 
+## 2026-12-15
+
+- **Miniature de la scarole** (demande de François) : un produit dont le nom commence par « Scarole » ou « Salade scarole » prend le dessin « chicoree-scarole » d'Ouvre ta ferme, tel quel (choix de François entre ce dessin et une version au cœur jaune pâle). Ajout dans `ESPECE_AUSSI` (`index.html` et `magasin.html`), vérification dans `tests/miniatures.cjs`. `CACHE` recolte-v83.
+
 ## 2026-12-13
 
 - **Martin a accès au Cumul et à Farm tasks** (« vas-y » de François, ouverture d'accès). Sauvegarde de la base juste avant (`outils-de-la-ferme` run 84). Profil de `martin@ferme.invalid` passé de `equipe` (tâches seulement) à `ferme` dans la base, vérifié après rechargement. Aucune règle ni aucun code changé. Registres seulement.
