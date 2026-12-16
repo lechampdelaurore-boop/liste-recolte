@@ -2,6 +2,7 @@
 
 ## 2026-12-16
 
+- **Barre « Préparé » à la place des caisses dans l'onglet Préparation** (étape 57, contrat `docs/CONTRAT_BARRE_PREPARATION.md`, maquette validée par François). `index.html` : nouvelle carte `#progPrep` sous `#prog` ; `renderPrepProgress()` et `prepQty()` (quantité d'une ligne produit × client, lue comme `itemQty()`) ; affichage commun des deux barres dans `progAfficher()` (« Récolté » inchangée) ; `#crates` caché dans la Préparation ; `ui.progPrepOpen`. `sw.js` : `CACHE` recolte-v84. Nouveau `tests/barre-preparation.cjs` ; `tests/apparence.cjs` (T2) masque la carte des caisses et la barre « Préparé » dans la Préparation ; `README.md`, `AGENTS.md`.
 - **Contrat de la barre « Préparé »** (étape 57, demande de François du 16/12, maquette validée) : nouveau `docs/CONTRAT_BARRE_PREPARATION.md`, ligne 57 de la roadmap. Documentation seulement : aucun code, aucune donnée touchée.
 
 ## 2026-12-15

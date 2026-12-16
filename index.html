@@ -1446,6 +1446,29 @@ button.notif-i{cursor:pointer}
     </div>
   </details>
 
+  <!-- Barre « Préparé » (étape 57, 16/12/2026) : onglet Préparation seulement, à la place des caisses ; même calcul que « Récolté »,
+       sur les lignes produit × client cochées dans la Préparation (docs/CONTRAT_BARRE_PREPARATION.md). -->
+  <details class="card prog" id="progPrep" hidden>
+    <summary>
+      <span class="prog-top"><span>Préparé <b id="progPrepPct">0 %</b></span><span class="arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9l7 7 7-7"/></svg></span></span>
+      <span class="bar" id="progPrepBar" role="progressbar" aria-label="Préparation, kilos et unités" aria-valuemin="0" aria-valuemax="100"><i></i></span>
+      <span class="prog-sum" id="progPrepSum"></span>
+    </summary>
+    <div class="prog-rows">
+      <div class="prog-row" id="progPrepU">
+        <span class="prog-top"><span>Unités <span class="prog-sum"></span></span><b></b></span>
+        <span class="bar small" role="progressbar" aria-label="Préparation, unités" aria-valuemin="0" aria-valuemax="100"><i></i></span>
+        <span class="prog-sum prog-rest"></span>
+      </div>
+      <div class="prog-row" id="progPrepK">
+        <span class="prog-top"><span>Kilos <span class="prog-sum"></span></span><b></b></span>
+        <span class="bar small" role="progressbar" aria-label="Préparation, kilos" aria-valuemin="0" aria-valuemax="100"><i></i></span>
+        <span class="prog-sum prog-rest"></span>
+      </div>
+      <p class="crate-note" id="progPrepNote" style="padding:0"></p>
+    </div>
+  </details>
+
   <details class="card crates" id="crates">
     <summary><span>Caisses <span class="crate-sum" id="crateSum"></span></span><span class="chev">›</span></summary>
     <div class="crate-grid" id="crateGrid"></div>
@@ -1796,7 +1819,7 @@ function fr(n){ return String(n).replace('.', ','); }
 // list : la liste affichée (fichier, liste calculée depuis la semaine, ou liste figée) ; lid : son identifiant
 // (la date du jour de récolte), qui range ses coches dans la base sous listes/<lid>.
 var list = null, lid = null, byId = {}, mirror = {order:null, done:{}, prep:{}, prepClient:{}, fige:null};
-var ui = Object.assign({view:'recolte', zone:'', circ:'', perCirc:true, cratesOpen:false, doneOpen:false, progOpen:false, prepSort:'client', prepDoneOpen:false, semPage:'repartir', regPage:'debouches'}, ls('recolte.ui') || {});
+var ui = Object.assign({view:'recolte', zone:'', circ:'', perCirc:true, cratesOpen:false, doneOpen:false, progOpen:false, progPrepOpen:false, prepSort:'client', prepDoneOpen:false, semPage:'repartir', regPage:'debouches'}, ls('recolte.ui') || {});
 // Avant la refonte du 8/11, les débouchés s'ouvraient depuis la Semaine : ils sont maintenant dans l'onglet Réglages.
 if(ui.debouches){ ui.view = 'reglages'; delete ui.debouches; }
 // La page « Tableau » de la Semaine s'appelle « Cumul » depuis le 8/11 (mot de la ferme).
@@ -2029,6 +2052,8 @@ function brancher(){
   $('#crates').ontoggle = function(){ ui.cratesOpen = this.open; saveUi(); };
   $('#prog').open = ui.progOpen;
   $('#prog').ontoggle = function(){ ui.progOpen = this.open; saveUi(); };
+  $('#progPrep').open = ui.progPrepOpen;
+  $('#progPrep').ontoggle = function(){ ui.progPrepOpen = this.open; saveUi(); };
   $('#doneSec').open = ui.doneOpen;
   $('#doneSec').ontoggle = function(){ ui.doneOpen = this.open; saveUi(); };
   $('#ordreBtn').onclick = function(){ avecNom(ordreEnregistrer); };
@@ -2272,7 +2297,9 @@ function render(){
   ['#dragHint', '#todo', '#doneSec', '#ordreBox', '#annSec'].forEach(function(s){ $(s).hidden = prep || autre || sans; });
   $('#prepView').hidden = !prep || sans; $('#prepSort').hidden = !prep || sans;
   // Semaine et Réglages : ni filtres de circuit, ni caisses, ni barre de récolte (ils concernent la liste du jour).
-  ['#circs', '#crates', '#source'].forEach(function(s){ $(s).hidden = autre || sans; });
+  ['#circs', '#source'].forEach(function(s){ $(s).hidden = autre || sans; });
+  // Préparation : pas de caisses à remplir, la barre « Préparé » à leur place (étape 57, 16/12/2026).
+  $('#crates').hidden = autre || sans || prep;
   $('#zones').hidden = !MONTRER_LIEU || autre || sans;
   $('#semSub').hidden = !semV; $('#regSub').hidden = !regV;
   $('#semView').hidden = !semV; $('#semNav').hidden = !semV; $('#debView').hidden = !regV;
@@ -2284,7 +2311,7 @@ function render(){
   $('#who').innerHTML = ICO_PERSONNE + '<span>' + esc(me || 'Qui es-tu ?') + '</span>';
   cmdBadge();
   if(sans || !list){
-    $('#prog').hidden = true;
+    $('#prog').hidden = true; $('#progPrep').hidden = true;
     if(regV) renderReglages(); else if(semV) renderSemaine(); else if(histV) renderHisto();
     return;
   }
@@ -2310,6 +2337,7 @@ function render(){
   renderCrates();
   renderProgress();
   if(autre) $('#prog').hidden = true;
+  if(prep) renderPrepProgress(); else $('#progPrep').hidden = true;
   if(regV) renderReglages();
   else if(semV) renderSemaine();
   else if(histV) renderHisto();
@@ -2511,23 +2539,56 @@ function pct(a, t){
 function setBar(bar, p){ bar.firstElementChild.style.width = p + '%'; bar.setAttribute('aria-valuenow', p); }
 function kgTxt(v){ return fr(Math.round(v * 10) / 10); }
 function sumU(u){ return Object.keys(u).reduce(function(a, k){ return a + u[k]; }, 0); }
+function ajouteQ(d, q){ d.kg += q.kg; Object.keys(q.u).forEach(function(k){ d.u[k] = (d.u[k] || 0) + q.u[k]; }); }
 function renderProgress(){
   var tot = {kg:0, u:{}}, got = {kg:0, u:{}}, skip = [], anns = [];
   list.items.forEach(function(it){
     if(isAnnule(it.id)){ anns.push(it.produit); return; }   // récolte annulée : hors du total
     var q = itemQty(it);
     if(!q.ok){ skip.push(it.produit); return; }
-    var dst = [tot]; if(isDone(it.id)) dst.push(got);
-    dst.forEach(function(d){ d.kg += q.kg; Object.keys(q.u).forEach(function(k){ d.u[k] = (d.u[k] || 0) + q.u[k]; }); });
+    ajouteQ(tot, q); if(isDone(it.id)) ajouteQ(got, q);
   });
+  progAfficher('prog', tot, got, 'Rien à récolter.', 'Toute la liste, sans tenir compte des filtres. Barre du haut : kilos et unités additionnés.' +
+    (skip.length ? ' Non compté (pas de quantité) : ' + skip.join(', ') + '.' : '') +
+    (anns.length ? ' Non compté (récolte annulée) : ' + anns.join(', ') + '.' : ''));
+}
+// Barre « Préparé » (étape 57, 16/12/2026, docs/CONTRAT_BARRE_PREPARATION.md) : le même calcul que « Récolté », mais sur
+// chaque ligne de la Préparation (un produit pour un client), avec la quantité de ce client. Une ligne compte quand elle
+// est cochée (prep/<client>/<produit>) ; « Commande prête » ne change rien. Toute la liste, sans tenir compte des filtres.
+// Quantité d'une ligne : le contenu de ses colis (« 2 colis » de 5 kg = « 10 kg », unités au poids moyen en kilos),
+// sinon son texte (« 5 kg », « 3 × 500 g », « 34 bottes ») ; un texte sans nombre (« tout ») n'est pas compté.
+function prepQty(it, circId){
+  var v = it.circ[circId];
+  return itemQty({kg: content(v, it) || (typeof v === 'string' ? v : '')});
+}
+function renderPrepProgress(){
+  var tot = {kg:0, u:{}}, got = {kg:0, u:{}}, skip = [], anns = [];
+  list.items.forEach(function(it){
+    list.circuits.forEach(function(ci){
+      var v = it.circ[ci.id];
+      if(v === undefined || v === 0) return;
+      var k = ci.id + '/' + it.id, nom = it.produit + ' (' + ci.nom + ')';
+      if(isAnnule(it.id) || isPrepAnnule(k)){ anns.push(nom); return; }   // annulé : hors du total
+      var q = prepQty(it, ci.id);
+      if(!q.ok){ skip.push(nom); return; }
+      ajouteQ(tot, q); if(prepInfo(k)) ajouteQ(got, q);
+    });
+  });
+  progAfficher('progPrep', tot, got, 'Rien à préparer.', 'Toutes les commandes du jour, sans tenir compte des filtres. Barre du haut : kilos et unités additionnés. ' +
+    'Une ligne compte dès qu\'elle est cochée ; « Commande prête » ne change pas la barre.' +
+    (skip.length ? ' Non compté (pas de quantité) : ' + skip.join(', ') + '.' : '') +
+    (anns.length ? ' Non compté (annulé) : ' + anns.join(', ') + '.' : ''));
+}
+// Remplit une barre (« prog » : Récolté, « progPrep » : Préparé) : pourcentage, barre globale, puis Unités et Kilos.
+function progAfficher(id, tot, got, rien, note){
   var uT = sumU(tot.u), uG = sumU(got.u);
-  $('#prog').hidden = !(tot.kg || uT);
+  $('#' + id).hidden = !(tot.kg || uT);
   if(!(tot.kg || uT)) return;
   // Barre globale : kilos et unités additionnés (1 unité compte comme 1 kg).
   var p = pct(got.kg + uG, tot.kg + uT);
-  $('#progPct').textContent = p + ' %';
-  setBar($('#progBar'), p);
-  $('#progSum').textContent = (tot.kg ? kgTxt(got.kg) + ' sur ' + kgTxt(tot.kg) + ' kg' : '') +
+  $('#' + id + 'Pct').textContent = p + ' %';
+  setBar($('#' + id + 'Bar'), p);
+  $('#' + id + 'Sum').textContent = (tot.kg ? kgTxt(got.kg) + ' sur ' + kgTxt(tot.kg) + ' kg' : '') +
     (tot.kg && uT ? ', ' : '') + (uT ? fr(uG) + ' sur ' + fr(uT) + ' unités' : '');
   function row(el, show, a, t, sumTxt, restTxt){
     el.hidden = !show; if(!show) return;
@@ -2538,12 +2599,10 @@ function renderProgress(){
     el.querySelector('.prog-rest').textContent = restTxt;
   }
   var rest = Object.keys(tot.u).map(function(k){ var r = Math.round((tot.u[k] - (got.u[k] || 0)) * 10) / 10; return r > 0 ? fr(r) + ' ' + unitName(k, r) : ''; }).filter(Boolean);
-  row($('#progU'), uT > 0, uG, uT, fr(uG) + ' sur ' + fr(uT), rest.length ? 'Reste : ' + rest.join(', ') : 'Rien à récolter.');
+  row($('#' + id + 'U'), uT > 0, uG, uT, fr(uG) + ' sur ' + fr(uT), rest.length ? 'Reste : ' + rest.join(', ') : rien);
   var rk = tot.kg - got.kg;
-  row($('#progK'), tot.kg > 0, got.kg, tot.kg, kgTxt(got.kg) + ' sur ' + kgTxt(tot.kg) + ' kg', rk > 0.05 ? 'Reste : ' + kgTxt(rk) + ' kg' : 'Rien à récolter.');
-  $('#progNote').textContent = 'Toute la liste, sans tenir compte des filtres. Barre du haut : kilos et unités additionnés.' +
-    (skip.length ? ' Non compté (pas de quantité) : ' + skip.join(', ') + '.' : '') +
-    (anns.length ? ' Non compté (récolte annulée) : ' + anns.join(', ') + '.' : '');
+  row($('#' + id + 'K'), tot.kg > 0, got.kg, tot.kg, kgTxt(got.kg) + ' sur ' + kgTxt(tot.kg) + ' kg', rk > 0.05 ? 'Reste : ' + kgTxt(rk) + ' kg' : rien);
+  $('#' + id + 'Note').textContent = note;
 }
 
 /* ---------- Cocher ---------- */
