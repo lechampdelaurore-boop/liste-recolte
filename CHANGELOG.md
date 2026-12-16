@@ -1,5 +1,9 @@
 # Historique des changements
 
+## 2026-12-16
+
+- **Contrat de la barre « Préparé »** (étape 57, demande de François du 16/12, maquette validée) : nouveau `docs/CONTRAT_BARRE_PREPARATION.md`, ligne 57 de la roadmap. Documentation seulement : aucun code, aucune donnée touchée.
+
 ## 2026-12-15
 
 - **Miniature de la scarole** (demande de François) : un produit dont le nom commence par « Scarole » ou « Salade scarole » prend le dessin « chicoree-scarole » d'Ouvre ta ferme, tel quel (choix de François entre ce dessin et une version au cœur jaune pâle). Ajout dans `ESPECE_AUSSI` (`index.html` et `magasin.html`), vérification dans `tests/miniatures.cjs`. `CACHE` recolte-v83.

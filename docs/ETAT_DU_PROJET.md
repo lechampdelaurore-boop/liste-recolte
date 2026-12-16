@@ -2,7 +2,9 @@
 
 ## Où on en est
 
-*Au 15 décembre 2026. Source : lecture du dépôt et demandes de François du 4/11 au 15/12.*
+*Au 16 décembre 2026. Source : lecture du dépôt et demandes de François du 4/11 au 16/12.*
+
+- **Barre « Préparé » à la place des caisses dans l'onglet Préparation (16/12, étape 57) : contrat écrit, rien de codé.** Demande de François : retirer les « caisses à remplir » de l'onglet Préparation et mettre une barre identique à « Récolté », pour la préparation des commandes. Maquette cliquable faite sur la vraie appli avec la liste d'exemple des tests (https://claude.ai/artifact/GfTVhbG44h7oGstQgdoNdi), validée par François le 16/12 à 21 h 20 (« je valide, tu rédiges le contrat et tu codes », puis « tu mets en ligne »). Contrat : `docs/CONTRAT_BARRE_PREPARATION.md`. Les caisses restent dans l'onglet Récolte ; « Récolté » reste au-dessus de « Préparé ». Aucune donnée, règle ni base touchée.
 
 - **Miniature de la scarole (15/12)** : François a ajouté le produit « Scarole » dans Réglages → Produits (fiche dans la base, non lue par Claude). Ouvre ta ferme avait déjà un dessin « chicoree-scarole » : François l'a choisi tel quel (15/12 : « garde celui-là ») plutôt qu'une version au cœur jaune pâle. `ESPECE_AUSSI` relie « scarole » et « salade-scarole » à ce dessin (Cumul et page du magasin) ; « Chicorée scarole » le trouvait déjà. `CACHE` recolte-v83. Vérifié : `tests/miniatures.cjs` (classique et pixel art) et la suite d'`AGENTS.md`. **Non vérifié** : le nom exact du produit dans la base (s'il ne commence ni par « Scarole », ni par « Salade scarole », ni par « Chicorée scarole », pas de dessin).
 
